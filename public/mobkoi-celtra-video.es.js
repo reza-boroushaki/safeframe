@@ -687,11 +687,11 @@ class l {
     return e.join(">");
   }
 }
-class h {
+class c {
   /** Query parameters for one signal. Undefined values are omitted rather than sent empty. */
-  static of(t, e) {
-    const i = { k: t.verb, vs1: t.role };
-    return h.set(i, "vs2", t.legacyEvent), h.set(i, "vs3", t.name), h.set(i, "vs4", l.path(t.scope) || void 0), h.set(i, "vs5", t.mode), h.set(i, "vi1", t.index), h.set(i, "vi2", t.ms), h.set(i, "vi3", t.from), h.set(i, "vi4", t.to), h.set(i, "vi5", t.completed === void 0 ? void 0 : Number(t.completed)), h.set(i, "vf1", t.percent), h.set(i, "vf2", t.modeMs), h.set(i, "iid", e), i;
+  static of(t, e, i) {
+    const s = { k: t.verb, vs1: t.role };
+    return c.set(s, "vs2", t.legacyEvent), c.set(s, "vs3", t.name), c.set(s, "vs4", l.path(t.scope) || void 0), c.set(s, "vs5", t.mode), c.set(s, "vi1", t.index), c.set(s, "vi2", t.ms), c.set(s, "vi3", t.from), c.set(s, "vi4", t.to), c.set(s, "vi5", t.completed === void 0 ? void 0 : Number(t.completed)), c.set(s, "vi6", Number(e.userInitiated)), c.set(s, "vf1", t.percent), c.set(s, "vf2", t.modeMs), c.set(s, "iid", i), s;
   }
   static toQueryString(t) {
     return Object.keys(t).map((e) => `${encodeURIComponent(e)}=${encodeURIComponent(String(t[e]))}`).join("&");
@@ -702,9 +702,9 @@ class h {
    * A `{{event}}` placeholder is substituted with the resolved Celtra event name, on the model of
    * the existing `externalVideoTrackerURI`, so an endpoint already shaped that way keeps working.
    */
-  static url(t, e, i) {
-    const s = t.includes("{{event}}") ? t.replace("{{event}}", encodeURIComponent(e.legacyEvent ?? e.verb)) : t, n = s.includes("?") ? "&" : "?";
-    return `${s}${n}${h.toQueryString(h.of(e, i))}`;
+  static url(t, e, i, s) {
+    const n = t.includes("{{event}}") ? t.replace("{{event}}", encodeURIComponent(e.legacyEvent ?? e.verb)) : t, o = n.includes("?") ? "&" : "?";
+    return `${n}${o}${c.toQueryString(c.of(e, i, s))}`;
   }
   static set(t, e, i) {
     i != null && i !== "" && (t[e] = i);
@@ -753,15 +753,15 @@ class nt {
   constructor(t, e) {
     this.config = t, this.name = "beacon", this.log = e.enter("MbkBeaconChannel");
   }
-  emit(t) {
-    const e = this.config.endpoint;
-    if (!e)
+  emit(t, e) {
+    const i = this.config.endpoint;
+    if (!i)
       return this.log.debug(`No ${y.endpointParam}, raw signal not sent`), !1;
-    const i = globalThis.navigator?.sendBeacon;
-    if (typeof i != "function")
+    const s = globalThis.navigator?.sendBeacon;
+    if (typeof s != "function")
       return this.log.debug("sendBeacon unavailable"), !1;
-    const s = h.url(e, t, this.config.impressionId), n = i.call(globalThis.navigator, s);
-    return this.log.debug(n ? "queued" : "refused", s), n;
+    const n = c.url(i, t, e, this.config.impressionId), o = s.call(globalThis.navigator, n);
+    return this.log.debug(o ? "queued" : "refused", n), o;
   }
 }
 const L = class L {
@@ -813,16 +813,16 @@ class ot {
   constructor(t, e) {
     this.config = t, this.name = "pixel", this.pending = /* @__PURE__ */ new Set(), this.log = e.enter("MbkPixelChannel");
   }
-  emit(t) {
-    const e = this.config.endpoint;
-    if (!e)
+  emit(t, e) {
+    const i = this.config.endpoint;
+    if (!i)
       return !1;
     if (typeof Image != "function")
       return this.log.debug("Image unavailable"), !1;
-    const i = h.url(e, t, this.config.impressionId), s = new Image();
-    this.pending.add(s);
-    const n = () => this.pending.delete(s);
-    return s.onload = n, s.onerror = n, s.src = i, this.log.debug("sent", i), !0;
+    const s = c.url(i, t, e, this.config.impressionId), n = new Image();
+    this.pending.add(n);
+    const o = () => this.pending.delete(n);
+    return n.onload = o, n.onerror = o, n.src = s, this.log.debug("sent", s), !0;
   }
 }
 class rt {
@@ -916,22 +916,22 @@ class at {
     }
   }
 }
-const c = class c {
+const h = class h {
   constructor(t) {
-    this.tracks = /* @__PURE__ */ new Map(), this.emitted = /* @__PURE__ */ new Set(), this.states = /* @__PURE__ */ new Map(), this.config = new y(t), this.log = this.config.log.enter("MbkImpression"), this.startedAt = c.now(), this.beacon = new nt(this.config, this.log), this.pixel = new ot(this.config, this.log), this.reporter = new rt(this.config, this.log), this.coreLegacyEvents = new z(this.log, "core", j.mapping), this.visibility = new at(this, globalThis.document, this.log);
+    this.tracks = /* @__PURE__ */ new Map(), this.emitted = /* @__PURE__ */ new Set(), this.states = /* @__PURE__ */ new Map(), this.config = new y(t), this.log = this.config.log.enter("MbkImpression"), this.startedAt = h.now(), this.beacon = new nt(this.config, this.log), this.pixel = new ot(this.config, this.log), this.reporter = new rt(this.config, this.log), this.coreLegacyEvents = new z(this.log, "core", j.mapping), this.visibility = new at(this, globalThis.document, this.log);
   }
   /** The one impression of this creative, created on first use. */
   static shared(t) {
-    const e = c.storage(), i = e[c.storageKey];
+    const e = h.storage(), i = e[h.storageKey];
     if (i)
       return i.configure(t), i;
-    const s = new c(t);
-    return e[c.storageKey] = s, s;
+    const s = new h(t);
+    return e[h.storageKey] = s, s;
   }
   /** Releases and drops it. For tests, and for a creative that reloads its scripts. */
   static reset() {
-    const t = c.storage();
-    t[c.storageKey]?.release(), delete t[c.storageKey];
+    const t = h.storage();
+    t[h.storageKey]?.release(), delete t[h.storageKey];
   }
   /**
    * Stash on `unit` when available, else on the window, following the precedent set by
@@ -939,7 +939,7 @@ const c = class c {
    */
   static storage() {
     const t = globalThis;
-    return t.unit ? t.unit : (t[c.windowStorageKey] || (t[c.windowStorageKey] = {}), t[c.windowStorageKey]);
+    return t.unit ? t.unit : (t[h.windowStorageKey] || (t[h.windowStorageKey] = {}), t[h.windowStorageKey]);
   }
   static now() {
     const t = globalThis.performance;
@@ -990,11 +990,11 @@ const c = class c {
    * cannot move under data already sent.
    */
   markStart() {
-    return this.emitted.size > 0 || this.states.size > 0 ? (this.log.debug("Impression start not moved: signals were already emitted"), !1) : (this.startedAt = c.now(), !0);
+    return this.emitted.size > 0 || this.states.size > 0 ? (this.log.debug("Impression start not moved: signals were already emitted"), !1) : (this.startedAt = h.now(), !0);
   }
   /** Milliseconds since the start of the impression. */
   elapsedMs() {
-    return Math.round(c.now() - this.startedAt);
+    return Math.round(h.now() - this.startedAt);
   }
   /**
    * Clears deduplication for one media player so a new DOM instance can re-emit quartiles and
@@ -1039,8 +1039,8 @@ const c = class c {
     }
   }
 };
-c.storageKey = "mbkImpression", c.windowStorageKey = "__mbkTrackStorage";
-let O = c;
+h.storageKey = "mbkImpression", h.windowStorageKey = "__mbkTrackStorage";
+let O = h;
 class V {
   constructor(t, e) {
     this.impression = t, this.key = e, this.log = t.log.enter(`${this.constructor.name}(${e})`), this.legacyEvents = new z(this.log, e, []);
