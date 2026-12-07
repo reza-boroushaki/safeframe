@@ -1,5 +1,5 @@
 /*! Copyright Mobkoi 2026 (v5.5.1) */
-const j = {
+const K = {
   container: "SwipeContainer",
   content: "SwipeContent",
   scene: "Animation",
@@ -13,9 +13,20 @@ const j = {
   instructionThreshold: 0,
   engagementThreshold: 50,
   edgeTolerance: 5,
-  directionTolerance: 50
+  directionTolerance: 50,
+  viewTimeSeconds: [5, 10, 15, 20]
 };
-class b {
+class E extends Error {
+  constructor(t, e = void 0) {
+    super(t), this.name = new.target.name, this.cause = typeof e == "string" ? new E(e, void 0) : e;
+  }
+  toString() {
+    return super.toString() + (this.cause ? `
+	because of:
+` + this.cause.toString() : "");
+  }
+}
+class v {
   constructor(t) {
     this.name = t;
   }
@@ -36,103 +47,264 @@ class b {
     console.error(this.prefix, ...t);
   }
   enter(t) {
-    return this.add(new b(t));
+    return this.add(new v(t));
   }
   add(t) {
     return t.parent = this, t;
   }
 }
-const z = new b("MOBKOI");
-class k extends Error {
-  constructor(t, e = void 0) {
-    super(t), this.name = new.target.name, this.cause = typeof e == "string" ? new k(e, void 0) : e;
+const U = new v("MOBKOI");
+class N {
+  constructor(t, e) {
+    this.currentWindow = t, this.log = e;
   }
-  toString() {
-    return super.toString() + (this.cause ? `
-	because of:
-` + this.cause.toString() : "");
+  /** Sends with `navigator.sendBeacon`, or an image request when the beacon is unavailable, refused or throws. */
+  sendBeacon(t) {
+    try {
+      if (this.currentWindow.navigator?.sendBeacon?.(t))
+        return !0;
+    } catch (e) {
+      this.log.debug("sendBeacon failed, falling back to an image", e);
+    }
+    return this.sendBeaconImage(t);
+  }
+  sendBeaconImage(t) {
+    try {
+      const e = this.currentWindow.Image;
+      return e ? (new e().src = t, !0) : !1;
+    } catch (e) {
+      return this.log.debug("Image request failed", e), !1;
+    }
   }
 }
-const L = z.enter("Celtra");
-class m extends k {
+const W = new N(globalThis, U.enter("HttpUtil")), f = class f extends v {
+  constructor(t, e) {
+    super(t), this.options = e;
+  }
+  get endpoint() {
+    return this.options.errorEndpoint ?? f.defaultEndpoint;
+  }
+  /** Completes where errors are reported. Undefined values keep the current ones. */
+  configure(t) {
+    this.options.errorEndpoint = t.errorEndpoint ?? this.options.errorEndpoint, this.options.impressionId = t.impressionId ?? this.options.impressionId;
+  }
+  error(...t) {
+    super.error(...t), this.report(t);
+  }
+  enter(t) {
+    return this.add(new f(t, this.options));
+  }
+  report(t) {
+    try {
+      const e = t.find((i) => i instanceof Error), s = new URLSearchParams({
+        level: "error",
+        impression_id: this.options.impressionId ?? "",
+        domain: globalThis.location?.hostname ?? "",
+        url: globalThis.location?.href ?? "",
+        message: [this.prefix, ...t.filter((i) => i !== e).map(String)].join(" "),
+        error: e?.toString() ?? "",
+        detail: e?.stack ?? "",
+        env: globalThis.navigator?.userAgent ?? ""
+      });
+      W.sendBeacon(`${this.endpoint}/log?${s}`);
+    } catch (e) {
+      this.debug("Could not report the error", e);
+    }
+  }
+};
+f.defaultEndpoint = "https://client-err.mobkoi.com";
+let S = f;
+const V = new S("Celtra", { errorEndpoint: void 0, impressionId: void 0 });
+U.add(V);
+const x = V;
+class y extends E {
 }
-function E(n) {
-  return !!(n && typeof n.find == "function");
-}
-function u(n) {
-  return globalThis[n];
-}
-class V {
-  resolve(t = {}) {
-    const e = this.resolveCreative(t.creative);
-    if (!e)
-      throw new m('Celtra context: "creative" not found');
-    const s = this.resolveScreen(e, t.screen);
-    if (!s)
-      throw new m('Celtra context: "screen" is missing or not a Celtra screen');
-    const i = this.resolveUnit(e, t.unit, s);
-    if (!i)
-      throw new m('Celtra context: "unit" not found');
-    const r = this.resolveCtx(t.ctx, s);
-    return { creative: e, unit: i, screen: s, ctx: r };
+const l = class l {
+  constructor(t) {
+    this.options = t;
+  }
+  get endpoint() {
+    return this.options.endpoint ?? this.runtimeParam(l.endpointParam) ?? l.defaults.endpoint;
+  }
+  get errorEndpoint() {
+    return this.options.errorEndpoint ?? this.runtimeParam(l.errorEndpointParam);
+  }
+  // leftover for video package
+  get impressionId() {
+    return this.options.impressionId ?? this.runtimeParam(l.impressionIdParam) ?? (typeof creative < "u" ? creative?.sessionId : void 0);
+  }
+  get pixelFallback() {
+    return this.options.pixelFallback ?? l.defaults.pixelFallback;
+  }
+  get log() {
+    return this.options.log ?? l.defaults.log();
+  }
+  /** Completes the configuration in place. Later values win, undefined ones leave the current one. */
+  update(t) {
+    const e = Object.keys(t).reduce((s, i) => {
+      const r = t[i];
+      return r !== void 0 && (s[i] = r), s;
+    }, {});
+    this.options = { ...this.options, ...e };
+  }
+  runtimeParam(t) {
+    const s = (typeof creative < "u" ? creative : void 0)?.runtimeParams?.[t];
+    return typeof s == "string" && s ? s : void 0;
+  }
+};
+l.endpointParam = "externalSignalTrackerURI", l.impressionIdParam = "externalSessionId", l.errorEndpointParam = "externalClientErrorURI", l.defaults = {
+  endpoint: "https://events.mobkoi.com/engagement",
+  pixelFallback: !0,
+  log: () => new v("mbk")
+};
+let g = l;
+class G {
+  constructor(t) {
+    this.options = t, this.creative = this.resolveCreative(t.creative), this.screen = this.resolveScreen(t.screen), this.unit = this.resolveUnit(t.unit), this.ctx = this.resolveCtx(t.ctx);
+  }
+  get impressionId() {
+    return this.options.impressionId ?? this.runtimeParam(g.impressionIdParam) ?? this.creative.sessionId;
+  }
+  get endpoint() {
+    return this.options.mbkTracking?.endpoint ?? this.trackingSetting("endpoint") ?? this.runtimeParam(g.endpointParam);
+  }
+  get errorEndpoint() {
+    return this.options.mbkTracking?.errorEndpoint ?? this.trackingSetting("errorEndpoint") ?? this.runtimeParam(g.errorEndpointParam);
   }
   resolveCreative(t) {
-    return t ?? u("creative");
+    const e = t ?? this.readGlobal("creative");
+    if (!e)
+      throw new y('Celtra context: "creative" not found');
+    return e;
   }
-  resolveScreen(t, e) {
-    if (E(e))
-      return e;
-    if (typeof t?.getScreen == "function") {
-      const i = t.getScreen();
-      if (E(i))
-        return i;
+  resolveScreen(t) {
+    if (this.isCeltraScreen(t))
+      return t;
+    if (typeof this.creative.getScreen == "function") {
+      const s = this.creative.getScreen();
+      if (this.isCeltraScreen(s))
+        return s;
     }
-    const s = u("screen");
-    return E(s) ? s : void 0;
+    const e = this.readGlobal("screen");
+    if (this.isCeltraScreen(e))
+      return e;
+    throw new y('Celtra context: "screen" not found');
   }
-  resolveUnit(t, e, s) {
-    return e ?? t?.getUnit?.() ?? s?.getUnit?.() ?? u("unit");
+  resolveUnit(t) {
+    const e = t ?? this.creative.getUnit?.() ?? this.screen.getUnit?.() ?? this.readGlobal("unit");
+    if (!e)
+      throw new y('Celtra context: "unit" not found');
+    return e;
   }
-  resolveCtx(t, e) {
-    const s = t ?? u("ctx") ?? u("mbkCtx");
-    return s || !e || typeof ActionContext > "u" ? s : new ActionContext(e, {
+  resolveCtx(t) {
+    const e = t ?? this.readGlobal("ctx") ?? this.readGlobal("mbkCtx");
+    return e || !this.screen || typeof ActionContext > "u" ? e : new ActionContext(this.screen, {
       certainlyNotCausedByUserBehavior: !1,
       consideredUserInitiatedByBrowser: !1
     });
   }
+  runtimeParam(t) {
+    const e = this.creative.runtimeParams?.[t];
+    return typeof e == "string" && e ? e : void 0;
+  }
+  trackingSetting(t) {
+    const e = this.creative.runtimeParams?.mbkTracking;
+    if (this.isTrackingSettings(e)) {
+      const s = e[t];
+      return typeof s == "string" && s ? s : void 0;
+    }
+  }
+  isTrackingSettings(t) {
+    return !!(t && typeof t == "object");
+  }
+  isCeltraScreen(t) {
+    return !!(t && typeof t.find == "function");
+  }
+  readGlobal(t) {
+    return globalThis[t];
+  }
 }
-const q = new V();
-class f {
+const d = class d {
   static deepMerge(t, e) {
     const s = { ...t };
     for (const i of Object.keys(e)) {
-      const r = e[i], c = t[i];
-      r !== void 0 && (f.isPlainObject(c) && f.isPlainObject(r) ? s[i] = f.deepMerge(
-        c,
+      const r = e[i], o = t[i];
+      r !== void 0 && (d.isPlainObject(o) && d.isPlainObject(r) ? s[i] = d.deepMerge(
+        o,
         r
       ) : s[i] = r);
+    }
+    return s;
+  }
+  /**
+   * Split a dot path into own-property segments.
+   * Returns null when the path is empty, too long, or could reach the prototype chain.
+   */
+  static parsePath(t) {
+    if (typeof t != "string" || t.length === 0 || t.length > 200)
+      return null;
+    const e = t.split(".");
+    for (const s of e)
+      if (s.length === 0 || d.forbiddenPathSegment(s) || !/^[A-Za-z0-9_$-]+$/.test(s))
+        return null;
+    return e;
+  }
+  /** Read an own property chain. Returns {@link ObjectUtil.missing} when any segment is absent. */
+  static readPath(t, e) {
+    let s = t;
+    for (const i of e) {
+      if (d.forbiddenPathSegment(i) || s === null || typeof s != "object" && typeof s != "function" || !Object.prototype.hasOwnProperty.call(s, i))
+        return d.missing;
+      s = s[i];
     }
     return s;
   }
   static isPlainObject(t) {
     return typeof t == "object" && t !== null && !Array.isArray(t) && Object.getPrototypeOf(t) === Object.prototype;
   }
-}
-const g = class g {
-  constructor() {
-    this.contextResolver = q;
+  /** True when `key` is an own property of `object` (not inherited). */
+  static hasOwn(t, e) {
+    return Object.prototype.hasOwnProperty.call(t, e);
   }
-  init(t) {
-    const e = L.enter(this.name), s = this.contextResolver.resolve(t), i = s.unit ?? s.screen, r = g.registry.get(i);
-    if (r)
-      return e.debug(`${this.name} already initialized`), r;
-    const c = f.deepMerge(this.defaultConfig, t), d = this.create(s, c);
-    return g.registry.set(i, d), d.start(), d;
+  /**
+   * Own-property boolean read. Missing key → `null`.
+   * String `"true"` / `"false"` (Celtra params) are coerced; other strings are false.
+   */
+  static hasBool(t, e) {
+    if (!d.hasOwn(t, e))
+      return null;
+    const s = t[e];
+    return typeof s == "string" ? s === "true" : s;
+  }
+  static forbiddenPathSegment(t) {
+    return t === "__proto__" || t === "prototype" || t === "constructor";
   }
 };
-g.registry = /* @__PURE__ */ new WeakMap();
-let I = g;
-const B = (n) => {
+d.missing = /* @__PURE__ */ Symbol("missing");
+let T = d;
+const p = class p {
+  init(t) {
+    const e = x.enter(this.name);
+    try {
+      const s = new G(t);
+      x.configure({ errorEndpoint: s.errorEndpoint, impressionId: s.impressionId });
+      const i = this.registryKey(s), r = p.registry.get(i);
+      if (r)
+        return e.debug("already initialized"), r;
+      const o = T.deepMerge(this.defaultConfig, t), u = this.create(s, o);
+      return p.registry.set(i, u), u.start(), u;
+    } catch (s) {
+      e.error(s);
+    }
+  }
+  /** Override to choose the singleton key (default: one instance per unit). */
+  registryKey(t) {
+    return t.unit ?? t.screen;
+  }
+};
+p.registry = /* @__PURE__ */ new WeakMap();
+let I = p;
+const D = (n) => {
   const t = n.style.transform || getComputedStyle(n).transform || "", e = t.match(/translate3d\(\s*(-?\d+(?:\.\d+)?)px,\s*(-?\d+(?:\.\d+)?)px/i);
   if (e)
     return { x: parseFloat(e[1] ?? "0"), y: parseFloat(e[2] ?? "0") };
@@ -141,36 +313,36 @@ const B = (n) => {
     return { x: parseFloat(s[1] ?? "0"), y: parseFloat(s[2] ?? "0") };
   const i = t.match(/matrix\(([^)]+)\)/i);
   if (i) {
-    const r = (i[1] ?? "").split(",").map((c) => parseFloat(c.trim()));
+    const r = (i[1] ?? "").split(",").map((o) => parseFloat(o.trim()));
     return { x: r[4] ?? 0, y: r[5] ?? 0 };
   }
   return { x: 0, y: 0 };
-}, P = {
+}, M = {
   name: "horizontal",
   defaultTouchAction: "pan-y",
   // let vertical page-scroll pass through natively
   getPrimary: (n) => n,
   getCross: (n, t) => t,
-  getTranslate: (n) => B(n).x,
+  getTranslate: (n) => D(n).x,
   setTranslate: (n, t) => {
     n.style.transform = `translate3d(${t}px, 0, 0)`;
   },
   measureViewport: (n) => n.offsetWidth || n.parentElement?.offsetWidth || 320,
   measureContent: (n) => n.getBoundingClientRect().width
-}, N = {
+}, H = {
   name: "vertical",
   defaultTouchAction: "pan-x",
   // let horizontal scroll pass through natively
   getPrimary: (n, t) => t,
   getCross: (n) => n,
-  getTranslate: (n) => B(n).y,
+  getTranslate: (n) => D(n).y,
   setTranslate: (n, t) => {
     n.style.transform = `translate3d(0, ${t}px, 0)`;
   },
   measureViewport: (n) => n.offsetHeight || n.parentElement?.offsetHeight || 320,
   measureContent: (n) => n.getBoundingClientRect().height
 };
-class K {
+class X {
   constructor() {
     this.listeners = {};
   }
@@ -188,18 +360,18 @@ class K {
     this.listeners = {};
   }
 }
-const W = (n) => Math.pow(n - 1, 3) + 1, p = (n, t, e) => Math.min(Math.max(n, t), e);
-class v extends K {
+const Y = (n) => Math.pow(n - 1, 3) + 1, w = (n, t, e) => Math.min(Math.max(n, t), e);
+class b extends X {
   constructor(t, e, s = {}) {
-    super(), this.active = !1, this.startPrimary = 0, this.startCross = 0, this.startOffset = 0, this.currentOffset = 0, this.lockedTo = null, this.axisLockFired = !1, this.minScroll = 0, this.maxScroll = 0, this.viewportSize = 0, this.samples = [], this.rafId = 0, this.activePointerId = null, this.container = t, this.content = e, this.axis = s.axis ?? P, this.dragSensitivity = s.dragSensitivity ?? 1, this.easingDuration = s.easingDuration ?? 600, this.axisLockThreshold = s.axisLockThreshold ?? 10, this.getBoundsOverride = s.getBounds, this.getViewportSize = s.getViewportSize, this.container.style.touchAction = s.touchAction ?? this.axis.defaultTouchAction, this.content.style.willChange = "transform", this.onPointerDown = this.onPointerDown.bind(this), this.onPointerMove = this.onPointerMove.bind(this), this.onPointerUp = this.onPointerUp.bind(this), this.recalculateBounds(), this.enable();
+    super(), this.active = !1, this.startPrimary = 0, this.startCross = 0, this.startOffset = 0, this.currentOffset = 0, this.lockedTo = null, this.axisLockFired = !1, this.minScroll = 0, this.maxScroll = 0, this.viewportSize = 0, this.samples = [], this.rafId = 0, this.activePointerId = null, this.container = t, this.content = e, this.axis = s.axis ?? M, this.dragSensitivity = s.dragSensitivity ?? 1, this.easingDuration = s.easingDuration ?? 600, this.axisLockThreshold = s.axisLockThreshold ?? 10, this.getBoundsOverride = s.getBounds, this.getViewportSize = s.getViewportSize, this.container.style.touchAction = s.touchAction ?? this.axis.defaultTouchAction, this.content.style.willChange = "transform", this.onPointerDown = this.onPointerDown.bind(this), this.onPointerMove = this.onPointerMove.bind(this), this.onPointerUp = this.onPointerUp.bind(this), this.recalculateBounds(), this.enable();
   }
   /** Convenience factory: `SwipeDetector.horizontal(container, content, options)`. */
   static horizontal(t, e, s = {}) {
-    return new v(t, e, { ...s, axis: P });
+    return new b(t, e, { ...s, axis: M });
   }
   /** Convenience factory: `SwipeDetector.vertical(container, content, options)`. */
   static vertical(t, e, s = {}) {
-    return new v(t, e, { ...s, axis: N });
+    return new b(t, e, { ...s, axis: H });
   }
   /** (Re)attaches the pointerdown listener. Called automatically by the constructor. */
   enable() {
@@ -227,7 +399,7 @@ class v extends K {
   scrollToIndex(t, e) {
     if (e <= 0)
       return;
-    const s = p(t, 0, e - 1), i = Math.max(e - 1, 1), r = this.minScroll * (s / i);
+    const s = w(t, 0, e - 1), i = Math.max(e - 1, 1), r = this.minScroll * (s / i);
     this.animateTo(r);
   }
   /** Current progress snapshot, useful for reading state without waiting for an event. */
@@ -241,7 +413,7 @@ class v extends K {
       max: e,
       viewport: this.viewportSize,
       rawOffset: this.currentOffset,
-      percent: e > 0 ? p(t / e, 0, 1) : 0
+      percent: e > 0 ? w(t / e, 0, 1) : 0
     };
   }
   onPointerDown(t) {
@@ -254,7 +426,7 @@ class v extends K {
     if (this.lockedTo || (Math.abs(s) > Math.abs(e) && Math.abs(s) > this.axisLockThreshold ? this.lockedTo = "cross" : Math.abs(e) > this.axisLockThreshold && (this.lockedTo = "primary"), this.lockedTo && !this.axisLockFired && (this.axisLockFired = !0, this.emit("axislock", { axis: this.lockedTo }))), this.lockedTo !== "primary")
       return;
     t.cancelable && t.preventDefault();
-    const i = this.startOffset + e * this.dragSensitivity, r = p(i, this.minScroll, this.maxScroll);
+    const i = this.startOffset + e * this.dragSensitivity, r = w(i, this.minScroll, this.maxScroll);
     this.currentOffset = r, this.axis.setTranslate(this.content, r), this.pushSample(performance.now(), r), this.emit("dragmove", this.buildProgress());
   }
   onPointerUp(t) {
@@ -276,19 +448,19 @@ class v extends K {
     return s <= 0 ? 0 : (e.offset - t.offset) / s;
   }
   animateTo(t) {
-    const e = p(t, this.minScroll, this.maxScroll), s = this.currentOffset, i = e - s, r = performance.now();
+    const e = w(t, this.minScroll, this.maxScroll), s = this.currentOffset, i = e - s, r = performance.now();
     this.stopAnimation();
-    const c = (d) => {
-      const F = d - r, O = Math.min(F / this.easingDuration, 1), D = W(O);
-      this.currentOffset = s + i * D, this.axis.setTranslate(this.content, this.currentOffset), this.emit("settle", this.buildProgress()), O < 1 ? this.rafId = requestAnimationFrame(c) : (this.rafId = 0, this.emit("settled", this.buildProgress()));
+    const o = (u) => {
+      const z = u - r, L = Math.min(z / this.easingDuration, 1), q = Y(L);
+      this.currentOffset = s + i * q, this.axis.setTranslate(this.content, this.currentOffset), this.emit("settle", this.buildProgress()), L < 1 ? this.rafId = requestAnimationFrame(o) : (this.rafId = 0, this.emit("settled", this.buildProgress()));
     };
-    this.rafId = requestAnimationFrame(c);
+    this.rafId = requestAnimationFrame(o);
   }
   stopAnimation() {
     this.rafId && cancelAnimationFrame(this.rafId), this.rafId = 0;
   }
 }
-class X {
+class Q {
   static lerp(t, e, s) {
     return t + (e - t) * s;
   }
@@ -299,37 +471,39 @@ class X {
     return Math.min(Math.max(s, t), e);
   }
 }
-class M {
+class j {
   constructor(t) {
     this.scope = t.scope, this.userInitiated = t.userInitiated;
   }
 }
-class U extends M {
+class P extends j {
   constructor(t, e) {
-    super(t), this.actionContext = e;
+    super(t), this.actionContext = e, this.fireLegacyEvent = t.fireLegacyEvent;
   }
 }
-class S {
+class O {
   constructor(t) {
     this.name = "celtra", this.log = t.enter("MbkCeltraChannel");
   }
   static actionContextOf(t) {
-    return t instanceof U ? t.actionContext : void 0;
+    return t instanceof P ? t.actionContext : void 0;
   }
   emit(t, e) {
     if (!t.legacyEvent)
       return !1;
+    if (e instanceof P && !e.fireLegacyEvent)
+      return this.log.debug("Celtra reports", t.legacyEvent, "itself, not fired"), !1;
     const s = typeof Creative < "u" ? Creative : void 0;
     if (typeof s?.trackCustomEventAction != "function")
       return this.log.debug("Creative API unavailable, no Celtra event for", t.legacyEvent), !1;
-    const i = S.actionContextOf(e);
+    const i = O.actionContextOf(e);
     if (!i)
       return this.log.warn("No ActionContext on the cause of", t.legacyEvent), !1;
     const r = t.legacyEvent;
     return s.trackCustomEventAction(i, { name: r }, () => this.log.debug("Celtra event accepted:", r)), !0;
   }
 }
-class Y {
+class Z {
   constructor(t, e, s) {
     this.key = t, this.initiator = s, this.log = e.enter(`MbkCeltraContexts(${t})`);
   }
@@ -364,7 +538,7 @@ class Y {
     return e.mbkCtx ?? e.ctx;
   }
 }
-class a {
+class h {
   /** Dictionary key of a kind, by value: `"view:panel"`. */
   static of(t) {
     return `${t.verb}:${t.role}`;
@@ -382,9 +556,9 @@ class a {
    */
   static signature(t) {
     return [
-      a.of(t),
-      a.instance(t),
-      a.path(t.scope),
+      h.of(t),
+      h.instance(t),
+      h.path(t.scope),
       t.percent,
       t.from,
       t.to,
@@ -401,7 +575,7 @@ class a {
    * by a `pause` is one subject changing rather than two things happening.
    */
   static subject(t) {
-    return [t.role, a.instance(t), a.path(t.scope)].join("|");
+    return [t.role, h.instance(t), h.path(t.scope)].join("|");
   }
   /** `"2"`, `"vidPlayer1"`, or `""` for a singleton such as the unit. */
   static instance(t) {
@@ -411,17 +585,17 @@ class a {
   static path(t) {
     const e = [];
     for (let s = t; s; s = s.scope) {
-      const i = a.instance(s);
+      const i = h.instance(s);
       e.unshift(i ? `${s.role}:${i}` : s.role);
     }
     return e.join(">");
   }
 }
-class o {
+class a {
   /** Query parameters for one signal. Undefined values are omitted rather than sent empty. */
-  static of(t, e) {
-    const s = { k: t.verb, vs1: t.role };
-    return o.set(s, "vs2", t.legacyEvent), o.set(s, "vs3", t.name), o.set(s, "vs4", a.path(t.scope) || void 0), o.set(s, "vs5", t.mode), o.set(s, "vi1", t.index), o.set(s, "vi2", t.ms), o.set(s, "vi3", t.from), o.set(s, "vi4", t.to), o.set(s, "vi5", t.completed === void 0 ? void 0 : Number(t.completed)), o.set(s, "vf1", t.percent), o.set(s, "vf2", t.modeMs), o.set(s, "iid", e), s;
+  static of(t, e, s) {
+    const i = { k: t.verb, vs1: t.role };
+    return a.set(i, "vs2", t.legacyEvent), a.set(i, "vs3", t.name), a.set(i, "vs4", h.path(t.scope) || void 0), a.set(i, "vs5", t.mode), a.set(i, "vi1", t.index), a.set(i, "vi2", t.ms), a.set(i, "vi3", t.from), a.set(i, "vi4", t.to), a.set(i, "vi5", t.completed === void 0 ? void 0 : Number(t.completed)), a.set(i, "vi6", Number(e.userInitiated)), a.set(i, "vf1", t.percent), a.set(i, "vf2", t.modeMs), a.set(i, "iid", s), i;
   }
   static toQueryString(t) {
     return Object.keys(t).map((e) => `${encodeURIComponent(e)}=${encodeURIComponent(String(t[e]))}`).join("&");
@@ -432,65 +606,27 @@ class o {
    * A `{{event}}` placeholder is substituted with the resolved Celtra event name, on the model of
    * the existing `externalVideoTrackerURI`, so an endpoint already shaped that way keeps working.
    */
-  static url(t, e, s) {
-    const i = t.includes("{{event}}") ? t.replace("{{event}}", encodeURIComponent(e.legacyEvent ?? e.verb)) : t, r = i.includes("?") ? "&" : "?";
-    return `${i}${r}${o.toQueryString(o.of(e, s))}`;
+  static url(t, e, s, i) {
+    const r = t.includes("{{event}}") ? t.replace("{{event}}", encodeURIComponent(e.legacyEvent ?? e.verb)) : t, o = r.includes("?") ? "&" : "?";
+    return `${r}${o}${a.toQueryString(a.of(e, s, i))}`;
   }
   static set(t, e, s) {
     s != null && s !== "" && (t[e] = s);
   }
 }
-const l = class l {
-  constructor(t) {
-    this.options = t;
-  }
-  get endpoint() {
-    return this.options.endpoint ?? this.runtimeParam(l.endpointParam) ?? l.defaults.endpoint;
-  }
-  get errorEndpoint() {
-    return this.options.errorEndpoint ?? this.runtimeParam(l.errorEndpointParam);
-  }
-  get impressionId() {
-    return this.options.impressionId ? this.options.impressionId : (typeof creative < "u" ? creative : void 0)?.sessionId;
-  }
-  get pixelFallback() {
-    return this.options.pixelFallback ?? l.defaults.pixelFallback;
-  }
-  get log() {
-    return this.options.log ?? l.defaults.log();
-  }
-  /** Completes the configuration in place. Later values win, undefined ones leave the current one. */
-  update(t) {
-    const e = Object.keys(t).reduce((s, i) => {
-      const r = t[i];
-      return r !== void 0 && (s[i] = r), s;
-    }, {});
-    this.options = { ...this.options, ...e };
-  }
-  runtimeParam(t) {
-    const s = (typeof creative < "u" ? creative : void 0)?.runtimeParams?.[t];
-    return typeof s == "string" && s ? s : void 0;
-  }
-};
-l.endpointParam = "externalSignalTrackerURI", l.errorEndpointParam = "externalClientErrorURI", l.defaults = {
-  endpoint: "https://events.mobkoi.com/track/engagement/",
-  pixelFallback: !0,
-  log: () => new b("mbk")
-};
-let x = l;
-class G {
+class J {
   constructor(t, e) {
     this.config = t, this.name = "beacon", this.log = e.enter("MbkBeaconChannel");
   }
-  emit(t) {
-    const e = this.config.endpoint;
-    if (!e)
-      return this.log.debug(`No ${x.endpointParam}, raw signal not sent`), !1;
-    const s = globalThis.navigator?.sendBeacon;
-    if (typeof s != "function")
+  emit(t, e) {
+    const s = this.config.endpoint;
+    if (!s)
+      return this.log.debug(`No ${g.endpointParam}, raw signal not sent`), !1;
+    const i = globalThis.navigator?.sendBeacon;
+    if (typeof i != "function")
       return this.log.debug("sendBeacon unavailable"), !1;
-    const i = o.url(e, t, this.config.impressionId), r = s.call(globalThis.navigator, i);
-    return this.log.debug(r ? "queued" : "refused", i), r;
+    const r = a.url(s, t, e, this.config.impressionId), o = i.call(globalThis.navigator, r);
+    return this.log.debug(o ? "queued" : "refused", r), o;
   }
 }
 const A = class A {
@@ -499,8 +635,8 @@ A.mapping = [
   { kind: { verb: "click", role: "cta" }, legacyEvent: () => "clickSite" },
   { kind: { verb: "click", role: "unit" }, legacyEvent: () => "clickSite" }
 ];
-let T = A;
-class R {
+let $ = A;
+class F {
   constructor(t, e, s) {
     this.key = e, this.resolvers = /* @__PURE__ */ new Map(), this.log = t.enter(`MbkLegacyEvents(${e})`), this.declare(s);
   }
@@ -511,55 +647,55 @@ class R {
         this.log.warn("Ignoring malformed legacy mapping", e);
         continue;
       }
-      this.resolvers.set(a.of(e.kind), e.legacyEvent);
+      this.resolvers.set(h.of(e.kind), e.legacyEvent);
     }
     return this;
   }
   has(t) {
-    return this.resolvers.has(a.of(t));
+    return this.resolvers.has(h.of(t));
   }
   /**
    * @returns the Celtra event name for this signal, or `undefined` when no resolver is registered
    *   for its kind or when the registered one threw.
    */
   resolve(t) {
-    const e = this.resolvers.get(a.of(t));
+    const e = this.resolvers.get(h.of(t));
     if (e)
       try {
         const { legacyEvent: s, ...i } = t, r = e(i);
         if (typeof r != "string" || !r) {
-          this.log.warn(`Resolver for ${a.of(t)} produced no name`, r);
+          this.log.warn(`Resolver for ${h.of(t)} produced no name`, r);
           return;
         }
         return r;
       } catch (s) {
-        this.log.warn(`Resolver for ${a.of(t)} failed, no Celtra event emitted`, s);
+        this.log.warn(`Resolver for ${h.of(t)} failed, no Celtra event emitted`, s);
         return;
       }
   }
 }
-class H {
+class _ {
   constructor(t, e) {
     this.config = t, this.name = "pixel", this.pending = /* @__PURE__ */ new Set(), this.log = e.enter("MbkPixelChannel");
   }
-  emit(t) {
-    const e = this.config.endpoint;
-    if (!e)
+  emit(t, e) {
+    const s = this.config.endpoint;
+    if (!s)
       return !1;
     if (typeof Image != "function")
       return this.log.debug("Image unavailable"), !1;
-    const s = o.url(e, t, this.config.impressionId), i = new Image();
-    this.pending.add(i);
-    const r = () => this.pending.delete(i);
-    return i.onload = r, i.onerror = r, i.src = s, this.log.debug("sent", s), !0;
+    const i = a.url(s, t, e, this.config.impressionId), r = new Image();
+    this.pending.add(r);
+    const o = () => this.pending.delete(r);
+    return r.onload = o, r.onerror = o, r.src = i, this.log.debug("sent", i), !0;
   }
 }
-class Q {
+class tt {
   constructor(t, e) {
     this.config = t, this.log = e.enter("MbkTrackErrorReporter");
   }
   report(t, e, s) {
-    this.log.warn(`Channel "${t}" failed for ${a.of(e)}`, s);
+    this.log.warn(`Channel "${t}" failed for ${h.of(e)}`, s);
     const i = this.config.errorEndpoint;
     if (i)
       try {
@@ -567,40 +703,108 @@ class Q {
           `error=${encodeURIComponent(`mbkTrack:${t}`)}`,
           `reason=${encodeURIComponent(String(s?.message ?? s))}`,
           `k=${encodeURIComponent(e.verb)}`
-        ], c = this.config.impressionId;
-        c && r.push(`iid=${encodeURIComponent(c)}`);
-        const d = `${i}${i.includes("?") ? "&" : "?"}${r.join("&")}`;
-        globalThis.navigator?.sendBeacon?.(d);
+        ], o = this.config.impressionId;
+        o && r.push(`iid=${encodeURIComponent(o)}`);
+        const u = `${i}${i.includes("?") ? "&" : "?"}${r.join("&")}`;
+        globalThis.navigator?.sendBeacon?.(u);
       } catch (r) {
         this.log.debug("Could not report the channel failure", r);
       }
   }
 }
-class J extends k {
+class R extends E {
 }
-const h = class h {
+class et {
+  constructor(t, e, s) {
+    this.impression = t, this.document = e, this.flushables = /* @__PURE__ */ new Set(), this.flushed = /* @__PURE__ */ new Set(), this.hidden = !1, this.started = !1, this.onVisibilityChange = () => {
+      this.document.visibilityState === "hidden" ? this.hide("visibilitychange") : this.show("visibilitychange");
+    }, this.onPageHide = () => {
+      this.hide("pagehide");
+    }, this.onPageShow = (i) => {
+      i.persisted && this.document.visibilityState === "visible" && this.show("pageshow");
+    }, this.log = s.enter("MbkVisibilityLifecycle");
+  }
+  /**
+   * Flushes that segment on every transition to hidden from now on, and resumes it on every return.
+   *
+   * Starts listening on the first registration, so a creative with no open segment pays for nothing.
+   * A segment registered while the page is already hidden is flushed at once, so that it does not
+   * count hidden time until the next return to visible. Registering the same segment again does
+   * nothing.
+   */
+  register(t) {
+    if (this.start(), this.flushables.has(t)) {
+      this.log.debug("Segment already registered");
+      return;
+    }
+    this.flushables.add(t), this.hidden && this.flush(t, this.impression.elapsedMs(), "register");
+  }
+  /** Stops flushing and resuming that segment. Its current state is the script's to close. */
+  unregister(t) {
+    this.flushables.delete(t), this.flushed.delete(t);
+  }
+  /** Listens to the page lifecycle. Does nothing when already listening. */
+  start() {
+    this.started || (this.started = !0, this.hidden = this.document.visibilityState === "hidden", this.document.addEventListener("visibilitychange", this.onVisibilityChange), this.document.defaultView?.addEventListener("pagehide", this.onPageHide), this.document.defaultView?.addEventListener("pageshow", this.onPageShow), this.log.debug("Listening to the page lifecycle", this.hidden ? "hidden" : "visible"));
+  }
+  /** Stops listening. The segments stay registered, and a later {@link start} picks them up again. */
+  stop() {
+    this.started && (this.document.removeEventListener("visibilitychange", this.onVisibilityChange), this.document.defaultView?.removeEventListener("pagehide", this.onPageHide), this.document.defaultView?.removeEventListener("pageshow", this.onPageShow), this.started = !1, this.log.debug("Stopped listening to the page lifecycle"));
+  }
+  /** The first transition to hidden flushes every open segment, all at one instant. */
+  hide(t) {
+    this.hidden = !0;
+    const e = this.impression.elapsedMs();
+    for (const s of [...this.flushables])
+      this.flush(s, e, t);
+  }
+  /** The return to visible resumes every segment a flush closed, all at one instant. */
+  show(t) {
+    this.hidden = !1;
+    const e = this.impression.elapsedMs();
+    for (const s of [...this.flushed])
+      this.flushed.delete(s), this.log.debug(`${t}: resuming a segment at ${e}ms`), this.invoke(s, "resume", e);
+  }
+  flush(t, e, s) {
+    if (this.flushed.has(t)) {
+      this.log.debug(`${s}: segment already flushed, skipping`);
+      return;
+    }
+    this.flushed.add(t), this.log.debug(`${s}: flushing a segment at ${e}ms`), this.invoke(t, "flush", e);
+  }
+  /** One script's hook, isolated: it can fail without keeping the others from closing theirs. */
+  invoke(t, e, s) {
+    try {
+      t[e](s);
+    } catch (i) {
+      this.log.error(new R(`Segment ${e} hook failed at ${s}ms`, i));
+    }
+  }
+}
+const c = class c {
   constructor(t) {
-    this.tracks = /* @__PURE__ */ new Map(), this.emitted = /* @__PURE__ */ new Set(), this.states = /* @__PURE__ */ new Map(), this.config = new x(t), this.log = this.config.log.enter("MbkImpression"), this.startedAt = h.now(), this.beacon = new G(this.config, this.log), this.pixel = new H(this.config, this.log), this.reporter = new Q(this.config, this.log), this.coreLegacyEvents = new R(this.log, "core", T.mapping);
+    this.tracks = /* @__PURE__ */ new Map(), this.emitted = /* @__PURE__ */ new Set(), this.states = /* @__PURE__ */ new Map(), this.config = new g(t), this.log = this.config.log.enter("MbkImpression"), this.startedAt = c.now(), this.beacon = new J(this.config, this.log), this.pixel = new _(this.config, this.log), this.reporter = new tt(this.config, this.log), this.coreLegacyEvents = new F(this.log, "core", $.mapping), this.visibility = new et(this, globalThis.document, this.log);
   }
   /** The one impression of this creative, created on first use. */
   static shared(t) {
-    const e = h.storage(), s = e[h.storageKey];
+    const e = c.storage(), s = e[c.storageKey];
     if (s)
       return s.configure(t), s;
-    const i = new h(t);
-    return e[h.storageKey] = i, i;
+    const i = new c(t);
+    return e[c.storageKey] = i, i;
   }
-  /** Drops it. For tests, and for a creative that reloads its scripts. */
+  /** Releases and drops it. For tests, and for a creative that reloads its scripts. */
   static reset() {
-    delete h.storage()[h.storageKey];
+    const t = c.storage();
+    t[c.storageKey]?.release(), delete t[c.storageKey];
   }
   /**
    * Stash on `unit` when available, else on the window, following the precedent set by
-   * `CpxTracker.getStorageObject()`.
+   * `CreativeScript` / `setup()` is the precedent for a per-creative singleton.
    */
   static storage() {
     const t = globalThis;
-    return t.unit ? t.unit : (t[h.windowStorageKey] || (t[h.windowStorageKey] = {}), t[h.windowStorageKey]);
+    return t.unit ? t.unit : (t[c.windowStorageKey] || (t[c.windowStorageKey] = {}), t[c.windowStorageKey]);
   }
   static now() {
     const t = globalThis.performance;
@@ -609,6 +813,18 @@ const h = class h {
   /** Completes the configuration. Later values win. */
   configure(t) {
     this.config.update(t);
+  }
+  /** Flushes that open segment whenever the creative stops being observed, and resumes it after. */
+  register(t) {
+    this.visibility.register(t);
+  }
+  /** Stops flushing and resuming that segment. */
+  unregister(t) {
+    this.visibility.unregister(t);
+  }
+  /** Stops listening to the page lifecycle, so a dropped impression leaves nothing behind. */
+  release() {
+    this.visibility.stop();
   }
   /**
    * The track of one script, created on first use.
@@ -623,7 +839,7 @@ const h = class h {
     const i = this.tracks.get(t);
     if (i) {
       if (!(i instanceof s))
-        throw new J(
+        throw new R(
           `"${t}" is already tracked as a ${i.constructor.name}, not a ${s.name}. Every instance of one script must pick the same specialisation.`
         );
       return i;
@@ -639,11 +855,11 @@ const h = class h {
    * cannot move under data already sent.
    */
   markStart() {
-    return this.emitted.size > 0 || this.states.size > 0 ? (this.log.debug("Impression start not moved: signals were already emitted"), !1) : (this.startedAt = h.now(), !0);
+    return this.emitted.size > 0 || this.states.size > 0 ? (this.log.debug("Impression start not moved: signals were already emitted"), !1) : (this.startedAt = c.now(), !0);
   }
   /** Milliseconds since the start of the impression. */
   elapsedMs() {
-    return Math.round(h.now() - this.startedAt);
+    return Math.round(c.now() - this.startedAt);
   }
   /**
    * Clears deduplication for one media player so a new DOM instance can re-emit quartiles and
@@ -663,14 +879,14 @@ const h = class h {
    * where the flag was pushed inside the asynchronous tracking callback so two calls could both pass.
    */
   admits(t, e) {
-    const s = a.signature(t);
+    const s = h.signature(t);
     switch (e) {
       case "repeated":
         return !0;
       case "once":
         return this.emitted.has(s) ? (this.log.debug("Already emitted, skipping", s), !1) : (this.emitted.add(s), !0);
       case "state": {
-        const i = a.subject(t);
+        const i = h.subject(t);
         return this.states.get(i) === s ? (this.log.debug("Unchanged, skipping", s), !1) : (this.states.set(i, s), !0);
       }
     }
@@ -688,11 +904,11 @@ const h = class h {
     }
   }
 };
-h.storageKey = "mbkImpression", h.windowStorageKey = "__mbkTrackStorage";
-let w = h;
-class y {
+c.storageKey = "mbkImpression", c.windowStorageKey = "__mbkTrackStorage";
+let C = c;
+class k {
   constructor(t, e) {
-    this.impression = t, this.key = e, this.log = t.log.enter(`${this.constructor.name}(${e})`), this.legacyEvents = new R(this.log, e, []);
+    this.impression = t, this.key = e, this.log = t.log.enter(`${this.constructor.name}(${e})`), this.legacyEvents = new F(this.log, e, []);
   }
   /**
    * The track of that script, created on first use, completed with its dictionary.
@@ -701,16 +917,31 @@ class y {
    * object.
    */
   static shared(t, e) {
-    const s = w.shared(e);
-    return s.track(t.trackingKey, () => new y(s, t.trackingKey), y).declare(t.legacyEventsMapping);
+    const s = C.shared(e);
+    return s.track(t.trackingKey, () => new k(s, t.trackingKey), k).declare(t.legacyEventsMapping);
   }
   /** Adds this script's Celtra event names. A later declaration wins for the same kind. */
   declare(t) {
     return this.legacyEvents.declare(t), this;
   }
+  /**
+   * Closes that open segment whenever the creative stops being observed, and reopens it after.
+   *
+   * This is the whole of what a script does about the tab being hidden, the app backgrounded or the
+   * page left: the impression holds the one listener, and calls every registered segment at the same
+   * instant of its clock. The segment emits its own closing, through this track, from
+   * {@link MbkFlushable.flush}.
+   */
+  register(t) {
+    this.impression.register(t);
+  }
+  /** Stops closing and reopening that segment, when the script ends it for good. */
+  unregister(t) {
+    this.impression.unregister(t);
+  }
   /** A context of the kind this specialisation builds: what caused the signals, and where. */
   context(t) {
-    return new M(t);
+    return new j(t);
   }
   /** An occurrence: at most one per distinct value, for the whole impression. */
   once(t, e) {
@@ -758,24 +989,24 @@ class y {
       return;
     }
     const e = this.legacyEvents.resolve(t) ?? this.impression.coreLegacyEvents.resolve(t);
-    return e || this.log.debug(`No resolver for ${a.of(t)}, raw signal only`), e;
+    return e || this.log.debug(`No resolver for ${h.of(t)}, raw signal only`), e;
   }
 }
-class C extends y {
+class m extends k {
   /**
    * @throws when the same script is already tracked as a plain {@link MbkTrack}. See
    *   {@link MbkImpression.track}.
    */
   static shared(t, e) {
-    const s = w.shared(e), i = s.track(
+    const s = C.shared({ log: x.enter("mbk"), ...e }), i = s.track(
       t.trackingKey,
-      () => new C(s, t.trackingKey, e.initiator),
-      C
+      () => new m(s, t.trackingKey, e.initiator),
+      m
     );
     return i.contexts.useInitiator(e.initiator), i.declare(t.legacyEventsMapping);
   }
   constructor(t, e, s) {
-    super(t, e), this.contexts = new Y(e, this.log, s), this.celtra = new S(this.log);
+    super(t, e), this.contexts = new Z(e, this.log, s), this.celtra = new O(this.log);
   }
   /**
    * A Celtra context, carrying the `ActionContext` this cause's legacy events are fired with: the
@@ -784,41 +1015,163 @@ class C extends y {
    */
   context(t) {
     const e = t.actionContext ?? this.contexts.forCause(t.userInitiated);
-    return new U(t, e);
+    return new P(t, e);
   }
   /** The legacy event first, unchanged, then the raw channels. */
   emitChannels(t, e) {
     this.impression.send(this.celtra, t, e), super.emitChannels(t, e);
   }
 }
-class Z {
-  constructor(t, e, s) {
-    this.options = t, this.creative = e, this.trackingKey = "aio", this.legacyEventsMapping = [], this.unitLegacy = { verb: "legacy", role: "unit" }, this.engagementFired = !1, this.reachedRightEdge = !1, this.track = C.shared(this, {}), this.swipe = this.track.context({
+typeof window < "u" && (window.MbkCeltraTrack = m);
+class st {
+  /**
+   * @param thresholdsMs Viewed durations to report, ascending.
+   * @param now Impression-relative milliseconds.
+   * @param onEnter Called when a visit to a section starts: at load, on a change of section, and on the return
+   *   from a page that was not observed. Never twice for one visit, so a drag and the animation that settles it
+   *   give one.
+   * @param onThreshold Called once per section and threshold, with the nominal threshold in ms.
+   * @param onVisit Called when a visit to a section ends, with that visit's duration in ms.
+   */
+  constructor(t, e, s, i, r) {
+    this.thresholdsMs = t, this.now = e, this.onEnter = s, this.onThreshold = i, this.onVisit = r, this.viewedMs = /* @__PURE__ */ new Map(), this.reached = /* @__PURE__ */ new Map(), this.section = 1, this.since = null, this.visitSince = null, this.timerId = null;
+  }
+  /** Starts counting the current section. */
+  start() {
+    this.open();
+  }
+  /** The section now in view. Counting continues on it, from what it had already accumulated. */
+  moveTo(t) {
+    if (t === this.section)
+      return;
+    const e = this.visitSince !== null;
+    this.close(), this.section = t, e && this.open();
+  }
+  flush(t) {
+    this.close();
+  }
+  resume(t) {
+    this.open();
+  }
+  stop() {
+    this.close();
+  }
+  open() {
+    this.visitSince === null && (this.since = this.now(), this.visitSince = this.since, this.schedule(), this.onEnter(this.section));
+  }
+  /** Ends the visit: what was counted is kept, and its duration is reported. */
+  close() {
+    if (this.commit(), this.visitSince !== null) {
+      const t = Math.max(this.now() - this.visitSince, 0);
+      this.visitSince = null, this.onVisit(this.section, t);
+    }
+  }
+  /** Keeps what the open run counted, without ending the visit. */
+  commit() {
+    this.clearTimer(), this.since !== null && (this.viewedMs.set(this.section, this.viewed() + Math.max(this.now() - this.since, 0)), this.since = null);
+  }
+  viewed() {
+    return this.viewedMs.get(this.section) ?? 0;
+  }
+  nextThreshold() {
+    return this.thresholdsMs[this.reached.get(this.section) ?? 0];
+  }
+  schedule() {
+    const t = this.nextThreshold();
+    t !== void 0 && (this.timerId = setTimeout(() => this.onDeadline(t), Math.max(t - this.viewed(), 0)));
+  }
+  onDeadline(t) {
+    this.timerId = null, this.commit(), this.viewedMs.set(this.section, Math.max(this.viewed(), t)), this.reachDueThresholds(), this.since = this.now(), this.schedule();
+  }
+  reachDueThresholds() {
+    for (let t = this.nextThreshold(); t !== void 0 && t <= this.viewed(); t = this.nextThreshold())
+      this.reached.set(this.section, (this.reached.get(this.section) ?? 0) + 1), this.onThreshold(this.section, t);
+  }
+  clearTimer() {
+    this.timerId !== null && (clearTimeout(this.timerId), this.timerId = null);
+  }
+}
+class it {
+  constructor(t, e) {
+    this.options = t, this.context = e, this.trackingKey = "aio", this.progressPanel = { verb: "progress", role: "panel" }, this.progressUnit = { verb: "progress", role: "unit" }, this.viewPanel = { verb: "view", role: "panel" }, this.unitLegacy = { verb: "legacy", role: "unit" }, this.legacyEventsMapping = [
+      { kind: this.progressPanel, legacyEvent: (s) => `user_scrolled_to_item${s.index}` },
+      {
+        kind: this.progressUnit,
+        legacyEvent: (s) => s.percent !== void 0 ? s.percent === 0 ? "user_scrolled_to_left_edge" : "user_scrolled_to_right_edge" : (s.from ?? 0) < (s.to ?? 0) ? "user_scrolled_left" : "user_scrolled_right"
+      }
+    ], this.celtraCrossings = /* @__PURE__ */ new Set(), this.engagementFired = !1, this.reachedRightEdge = !1, this.track = m.shared(this, {
+      impressionId: this.context.impressionId,
+      endpoint: this.context.endpoint,
+      errorEndpoint: this.context.errorEndpoint
+    }), this.passive = this.track.context({
       scope: void 0,
-      userInitiated: !0,
-      actionContext: s
-    });
+      userInitiated: !1,
+      actionContext: this.context.ctx,
+      fireLegacyEvent: !0
+    }), this.viewTime = new st(
+      this.options.viewTimeSeconds.map((s) => s * 1e3),
+      () => this.track.impression.elapsedMs(),
+      (s) => this.track.repeated({ ...this.viewPanel, index: s }, this.passive),
+      (s, i) => this.track.once(
+        { ...this.viewPanel, index: s, modeMs: i, legacyEvent: `Section${s}_viewed_${i / 1e3}seconds` },
+        this.passive
+      ),
+      (s, i) => this.track.repeated({ ...this.viewPanel, index: s, modeMs: i }, this.passive)
+    ), this.track.register(this.viewTime), this.viewTime.start();
+  }
+  destroy() {
+    this.track.unregister(this.viewTime), this.viewTime.stop();
   }
   onDragStart() {
     this.engagementFired = !1;
   }
   trackEngagement(t) {
-    this.engagementFired || t < this.options.engagementThreshold || (this.engagementFired = !0, !this.creative.getUserInteracted() && this.logger("user_engaged"));
+    this.engagementFired || t < this.options.engagementThreshold || (this.engagementFired = !0, !this.context.creative.getUserInteracted() && this.legacy("user_engaged"));
   }
-  trackScrollEvents({ offset: t, max: e, viewport: s }) {
-    t <= this.options.edgeTolerance && this.logger("user_scrolled_to_left_edge"), t >= e - this.options.edgeTolerance && (this.reachedRightEdge = !0, this.logger("user_scrolled_to_right_edge")), t > this.options.directionTolerance && this.logger("user_scrolled_left"), t < e - this.options.directionTolerance && this.reachedRightEdge && this.logger("user_scrolled_right");
-    const i = X.clamp(1, this.options.sections, Math.round(t / s) + 1);
-    this.logger(`user_scrolled_to_item${i}`);
+  /** The finger moves the content: a drag caused by the user, with a context built for each signal it sends. */
+  trackDrag(t) {
+    this.trackScrollEvents(t, { mode: "drag" }, !0);
   }
-  logger(t) {
-    this.track.once({ ...this.unitLegacy, legacyEvent: t }, this.swipe);
+  /** The eased animation after the release: it moves on its own, so it is not caused by the user. */
+  trackSettle(t) {
+    this.trackScrollEvents(
+      t,
+      { mode: "animate", modeMs: this.options.easingDuration },
+      !1
+    );
+  }
+  trackScrollEvents({ offset: t, max: e, viewport: s }, i, r) {
+    t <= this.options.edgeTolerance && this.crossing("edge:0", { ...this.progressUnit, percent: 0, ...i }, r), t >= e - this.options.edgeTolerance && (this.reachedRightEdge = !0, this.crossing("edge:100", { ...this.progressUnit, percent: 100, ...i }, r)), t > this.options.directionTolerance && this.crossing("direction:0>100", { ...this.progressUnit, from: 0, to: 100, ...i }, r), t < e - this.options.directionTolerance && this.reachedRightEdge && this.crossing("direction:100>0", { ...this.progressUnit, from: 100, to: 0, ...i }, r);
+    const o = Q.clamp(1, this.options.sections, Math.round(t / s) + 1);
+    this.crossing(`section:${o}`, { ...this.progressPanel, index: o, ...i }, r), this.viewTime.moveTo(o);
+  }
+  /**
+   * One crossing, reported by its movement: the beacon once per mode, the Celtra event once whatever the mode.
+   * The first movement to reach it carries the Celtra event, be it a drag or the animation that ends further.
+   * Whether the user caused the movement is the caller's, and stays so even when Celtra already has the crossing.
+   */
+  crossing(t, e, s) {
+    const i = this.celtraCrossings.has(t);
+    this.celtraCrossings.add(t), this.track.once(e, this.cause(s, !i));
+  }
+  /** A user-initiated cause is never reused: it is built for each signal, inside its handler. */
+  cause(t, e) {
+    return this.track.context({
+      scope: void 0,
+      userInitiated: t,
+      actionContext: this.context.ctx,
+      fireLegacyEvent: e
+    });
+  }
+  legacy(t) {
+    this.track.once({ ...this.unitLegacy, legacyEvent: t }, this.cause(!0, !0));
   }
 }
-class $ extends m {
+class B extends y {
 }
-class _ {
+class rt {
   constructor(t, e, s) {
-    this.context = t, this.options = e, this.scriptName = s, this.started = !1, this.trackingCtx = null, this.instructionsDismissed = !1, this.log = L.enter(this.scriptName);
+    this.context = t, this.options = e, this.scriptName = s, this.started = !1, this.trackingCtx = null, this.instructionsDismissed = !1, this.log = x.enter(this.scriptName);
   }
   start() {
     if (this.started)
@@ -832,20 +1185,20 @@ class _ {
     t.once("appeared", () => this.init());
   }
   init() {
-    this.log.debug("initializing"), console.log("heloo again******");
+    this.log.debug("initializing");
     const t = this.requireView(this.options.container), e = this.requireView(this.options.content);
     this.scene = this.requireView(this.options.scene);
     const s = this.requireNode(t, this.options.container), i = this.requireNode(e, this.options.content), r = this.screen.node;
     this.trackingCtx = this.context.ctx ?? new ActionContext(this.screen, {
       certainlyNotCausedByUserBehavior: !1,
       consideredUserInitiatedByBrowser: !1
-    }), this.tracking = new Z(this.options, this.context.creative, this.trackingCtx), this.detector = v.horizontal(s, i, {
+    }), this.tracking = new it(this.options, this.context), this.detector = b.horizontal(s, i, {
       dragSensitivity: this.options.dragSensitivity,
       easingDuration: this.options.easingDuration,
       getViewportSize: () => r?.offsetWidth || s.parentElement?.offsetWidth || i.offsetWidth
     }), this.detector.on("dragstart", () => {
       this.instructionsDismissed = !1, this.tracking.onDragStart();
-    }), this.detector.on("dragmove", (c) => this.handleProgress(c)), this.detector.on("settle", (c) => this.handleProgress(c));
+    }), this.detector.on("dragmove", (o) => this.handleProgress(o, "drag")), this.detector.on("settle", (o) => this.handleProgress(o, "animate"));
   }
   get screen() {
     return this.context.screen;
@@ -853,19 +1206,19 @@ class _ {
   requireView(t) {
     const e = this.screen.find(t);
     if (!e)
-      throw new $(`"${t}" not found`);
+      throw new B(`"${t}" not found`);
     return e;
   }
   requireNode(t, e) {
     if (!t.node)
-      throw new $(`"${e}" DOM node not found`);
+      throw new B(`"${e}" DOM node not found`);
     return t.node;
   }
   destroy() {
-    this.detector?.destroy();
+    this.detector?.destroy(), this.tracking?.destroy();
   }
-  handleProgress(t) {
-    this.syncScene(t.percent), this.dismissInstructions(t.offset), this.tracking.trackEngagement(t.offset), this.tracking.trackScrollEvents(t);
+  handleProgress(t, e) {
+    this.syncScene(t.percent), this.dismissInstructions(t.offset), e === "drag" ? (this.tracking.trackEngagement(t.offset), this.tracking.trackDrag(t)) : this.tracking.trackSettle(t);
   }
   syncScene(t) {
     this.scene.renderAtProgress?.(t * 100);
@@ -881,15 +1234,15 @@ class _ {
     });
   }
 }
-class tt extends I {
+class nt extends I {
   constructor() {
-    super(...arguments), this.name = "AIO", this.defaultConfig = j;
+    super(...arguments), this.name = "AIO", this.defaultConfig = K;
   }
   create(t, e) {
-    return new _(t, e, this.name);
+    return new rt(t, e, this.name);
   }
 }
-const et = (n) => new tt().init(n);
+const ot = (n) => new nt().init(n);
 export {
-  et as setup
+  ot as setup
 };
