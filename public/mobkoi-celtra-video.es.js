@@ -1205,7 +1205,12 @@ class ct {
     t.muted ? (t.unMuteAction(this.actionCtx, {}, noop), this.state.userUnmuted = !0, this.logger("mbk_video_unmuted")) : (t.muteAction(this.actionCtx, {}, noop), this.state.userUnmuted = !1, this.logger("mbk_video_muted"));
   }
   logger(t) {
-    this.options.mbkCustomEvents.indexOf(t) === -1 ? (this.log.debug(`[Event] - ${t}`), this.options.mbkCustomEvents.push(t), this.track.once({ ...this.mediaLegacy, name: this.options.video, legacyEvent: t }, this.playback)) : this.log.debug("event already exist", this.options.mbkCustomEvents);
+    if (this.options.mbkCustomEvents.indexOf(t) === -1) {
+      this.log.debug(`[Event] - ${t}`), this.options.mbkCustomEvents.push(t);
+      const i = this.track.context({ scope: void 0, userInitiated: !0, actionContext: void 0, fireLegacyEvent: !0 });
+      this.track.once({ ...this.mediaLegacy, name: this.options.video, legacyEvent: t }, i);
+    } else
+      this.log.debug("event already exist", this.options.mbkCustomEvents);
   }
   /**
    * One playback signal, with its cause.
