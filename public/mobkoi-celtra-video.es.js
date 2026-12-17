@@ -20,7 +20,6 @@ const m = {
   showSoundBtnOnEnd: !1,
   loopVideo: !1,
   debug: !1,
-  mbkCustomEvents: [],
   tagservice: !1,
   autoplayrejected: !1
 };
@@ -73,7 +72,7 @@ class A extends Error {
 ` + this.cause.toString() : "");
   }
 }
-class E {
+class S {
   constructor(t) {
     this.name = t;
   }
@@ -94,13 +93,13 @@ class E {
     console.error(this.prefix, ...t);
   }
   enter(t) {
-    return this.add(new E(t));
+    return this.add(new S(t));
   }
   add(t) {
     return t.parent = this, t;
   }
 }
-const W = new E("MOBKOI");
+const W = new S("MOBKOI");
 class X {
   constructor(t, e) {
     this.currentWindow = t, this.log = e;
@@ -124,7 +123,7 @@ class X {
     }
   }
 }
-const Y = new X(globalThis, W.enter("HttpUtil")), C = class C extends E {
+const Y = new X(globalThis, W.enter("HttpUtil")), C = class C extends S {
   constructor(t, e) {
     super(t), this.options = e;
   }
@@ -329,7 +328,7 @@ class f {
     let s, n, o = !0, a = noop;
     const u = () => {
       o = !1, s && (s.disconnect(), s = void 0), n && (clearTimeout(n), n = void 0);
-    }, S = new Promise((P, M) => {
+    }, E = new Promise((P, M) => {
       a = () => {
         o && (u(), M(new Error("Video element wait cancelled")));
       };
@@ -345,7 +344,7 @@ class f {
         o && (u(), M(new w(`Timed out waiting ${H}ms for <video> element inside #${t.id}`)));
       }, H);
     });
-    return Object.assign(S, { cancel: a });
+    return Object.assign(E, { cancel: a });
   }
   /**
    * Wait for a Celtra view/page to appear before starting the DOM video wait.
@@ -358,11 +357,11 @@ class f {
     if (!s)
       return f.expectInto(e, i);
     let n = !0, o, a = noop;
-    const u = new Promise((S, P) => {
+    const u = new Promise((E, P) => {
       a = () => {
         n && (n = !1, o?.cancel(), P(new Error("Video element wait cancelled")));
       }, s("appeared", () => {
-        n && (o = f.expectInto(e, i), o.then(S).catch(P));
+        n && (o = f.expectInto(e, i), o.then(E).catch(P));
       });
     });
     return Object.assign(u, { cancel: a });
@@ -746,7 +745,7 @@ const g = class g {
 g.endpointParam = "externalSignalTrackerURI", g.impressionIdParam = "externalSessionId", g.errorEndpointParam = "externalClientErrorURI", g.defaults = {
   endpoint: "https://events.mobkoi.com/engagement",
   pixelFallback: !0,
-  log: () => new E("mbk")
+  log: () => new S("mbk")
 };
 let y = g;
 class nt {
@@ -1202,15 +1201,19 @@ class ct {
   }
   toggleSound() {
     const t = this.scope.find(String(this.options.video));
-    t.muted ? (t.unMuteAction(this.actionCtx, {}, noop), this.state.userUnmuted = !0, this.logger("mbk_video_unmuted")) : (t.muteAction(this.actionCtx, {}, noop), this.state.userUnmuted = !1, this.logger("mbk_video_muted"));
+    t.muted ? (t.unMuteAction(this.actionCtx, {}, noop), this.state.userUnmuted = !0, this.trackSound("mbk_video_unmuted")) : (t.muteAction(this.actionCtx, {}, noop), this.state.userUnmuted = !1, this.trackSound("mbk_video_muted"));
   }
-  logger(t) {
-    if (this.options.mbkCustomEvents.indexOf(t) === -1) {
-      this.log.debug(`[Event] - ${t}`), this.options.mbkCustomEvents.push(t);
-      const i = this.track.context({ scope: void 0, userInitiated: !0, actionContext: void 0, fireLegacyEvent: !0 });
-      this.track.once({ ...this.mediaLegacy, name: this.options.video, legacyEvent: t }, i);
-    } else
-      this.log.debug("event already exist", this.options.mbkCustomEvents);
+  /**
+   * One sound toggle, with its cause.
+   *
+   * A toggle is always a tap, so it gets a fresh user-initiated context rather than the shared
+   * playback one, and every toggle counts. The Celtra event fires under this exact name, and the raw
+   * signal carries it as its join key.
+   */
+  trackSound(t) {
+    this.log.debug(`[Event] - ${t}`);
+    const e = this.track.context({ scope: void 0, userInitiated: !0, actionContext: void 0, fireLegacyEvent: !0 });
+    this.track.repeated({ ...this.mediaLegacy, name: this.options.video, legacyEvent: t }, e);
   }
   /**
    * One playback signal, with its cause.
@@ -1515,7 +1518,6 @@ const ut = {
       throw new w("ActionContext not found");
     v.instanceCount++, this.log = I.enter(this.scriptName).enter("VideoController#" + v.instanceCount), this.options = {
       ...e,
-      mbkCustomEvents: [...e.mbkCustomEvents],
       ...e.videoCountdown ? { videoCountdown: { autoSync: !0, ...e.videoCountdown } } : {}
     }, this.log.debug("Options initialized:", this.options), this.context.screen.mbkVidController = this, this.elementManager = new Z(this.context, this.options, this.log), this.safeframeHandler = new et(this.log), this.viewportObserver = new tt(
       this.elementManager,
@@ -1630,9 +1632,6 @@ const ut = {
   }
   onUnmute() {
     this.eventHandlers.onUnmute();
-  }
-  logger(t) {
-    this.eventHandlers.logger(t);
   }
   setupInstructionScenePlayback(t) {
     this.instructionScene.setupInstructionScenePlayback(t);
