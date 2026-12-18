@@ -302,7 +302,7 @@ class G extends f {
     super(`"${t}" not found`), this.viewName = t;
   }
 }
-class H {
+class D {
   constructor(t) {
     this.screen = t;
   }
@@ -353,7 +353,7 @@ class B {
     return s.trackCustomEventAction(i, { name: r }, () => this.log.debug("Celtra event accepted:", r)), !0;
   }
 }
-class D {
+class q {
   constructor(t, e, s) {
     this.key = t, this.initiator = s, this.log = e.enter(`MbkCeltraContexts(${t})`);
   }
@@ -464,7 +464,7 @@ class o {
     s != null && s !== "" && (t[e] = s);
   }
 }
-class q {
+class z {
   constructor(t, e) {
     this.config = t, this.name = "beacon", this.log = e.enter("MbkBeaconChannel");
   }
@@ -524,7 +524,7 @@ class U {
       }
   }
 }
-class z {
+class H {
   constructor(t, e) {
     this.config = t, this.name = "pixel", this.pending = /* @__PURE__ */ new Set(), this.log = e.enter("MbkPixelChannel");
   }
@@ -633,7 +633,7 @@ class Q {
 }
 const a = class a {
   constructor(t) {
-    this.tracks = /* @__PURE__ */ new Map(), this.emitted = /* @__PURE__ */ new Set(), this.states = /* @__PURE__ */ new Map(), this.config = new u(t), this.log = this.config.log.enter("MbkImpression"), this.startedAt = a.now(), this.beacon = new q(this.config, this.log), this.pixel = new z(this.config, this.log), this.reporter = new W(this.config, this.log), this.coreLegacyEvents = new U(this.log, "core", T.mapping), this.visibility = new Q(this, globalThis.document, this.log);
+    this.tracks = /* @__PURE__ */ new Map(), this.emitted = /* @__PURE__ */ new Set(), this.states = /* @__PURE__ */ new Map(), this.config = new u(t), this.log = this.config.log.enter("MbkImpression"), this.startedAt = a.now(), this.beacon = new z(this.config, this.log), this.pixel = new H(this.config, this.log), this.reporter = new W(this.config, this.log), this.coreLegacyEvents = new U(this.log, "core", T.mapping), this.visibility = new Q(this, globalThis.document, this.log);
   }
   /** The one impression of this creative, created on first use. */
   static shared(t) {
@@ -856,7 +856,7 @@ class v extends x {
     return i.contexts.useInitiator(e.initiator), i.declare(t.legacyEventsMapping);
   }
   constructor(t, e, s) {
-    super(t, e), this.contexts = new D(e, this.log, s), this.celtra = new B(this.log);
+    super(t, e), this.contexts = new q(e, this.log, s), this.celtra = new B(this.log);
   }
   /**
    * A Celtra context, carrying the `ActionContext` this cause's legacy events are fired with: the
@@ -943,7 +943,7 @@ class Z {
 }
 const C = class C {
   constructor(t) {
-    this.context = t, this.trackingKey = "gallery", this.viewPanel = { verb: "view", role: "panel" }, this.selectControl = { verb: "select", role: "control" }, this.selectHotspot = { verb: "select", role: "hotspot" }, this.legacyEventsMapping = [], this.celtraPanels = /* @__PURE__ */ new Set(), this.track = v.shared(this, {
+    this.context = t, this.trackingKey = "gallery", this.viewPanel = { verb: "view", role: "panel" }, this.selectControl = { verb: "select", role: "control" }, this.legacyEventsMapping = [], this.celtraPanels = /* @__PURE__ */ new Set(), this.pressedButtons = /* @__PURE__ */ new Set(), this.track = v.shared(this, {
       impressionId: this.context.impressionId,
       endpoint: this.context.endpoint,
       errorEndpoint: this.context.errorEndpoint
@@ -967,13 +967,13 @@ const C = class C {
   trackChange(t) {
     this.viewTime.moveTo(t);
   }
-  /**
-   * A press on the `previous` or `next` button: every time as {@link selectControl}, and the first time, in front of
-   * it, as {@link selectHotspot}. Celtra is never fired: the builder already reports `intPrev` and `intNext`.
-   */
+  /** A press on the `previous` or `next` button: one signal, which names `intPrev` or `intNext` the first time only. */
   trackPress(t) {
-    const e = this.cause(!0, !1);
-    this.track.once({ ...this.selectHotspot, name: t, legacyEvent: C.pressEvents[t] }, e), this.send({ ...this.selectControl, name: t }, !0, !1);
+    if (this.pressedButtons.has(t)) {
+      this.send({ ...this.selectControl, name: t }, !0, !1);
+      return;
+    }
+    this.pressedButtons.add(t), this.send({ ...this.selectControl, name: t, legacyEvent: C.pressEvents[t] }, !0, !1);
   }
   /**
    * The visit start: every time, and the first time of each panel with its `viewPanelN` as join key. Celtra is never
@@ -1003,7 +1003,7 @@ C.pressEvents = { previous: "intPrev", next: "intNext" };
 let S = C;
 class J {
   constructor(t, e, s) {
-    this.context = t, this.options = e, this.scriptName = s, this.started = !1, this.log = y.enter(this.scriptName), this.views = new H(this.context.screen);
+    this.context = t, this.options = e, this.scriptName = s, this.started = !1, this.log = y.enter(this.scriptName), this.views = new D(this.context.screen);
   }
   start() {
     if (this.started)
