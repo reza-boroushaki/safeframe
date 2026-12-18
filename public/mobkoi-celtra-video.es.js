@@ -5,7 +5,7 @@ const m = {
   icoIsMuted: "icoIsMuted",
   icoIsUnmuted: "icoIsUnmuted",
   btnPlay: "btnPlay",
-  btnReplay: "btnReplay",
+  btnReplay: "Replay",
   countdown: "countdown"
 }, Q = {
   ...m,
