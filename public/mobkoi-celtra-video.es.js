@@ -1,5 +1,5 @@
 /*! Copyright Mobkoi 2026 (v5.5.1) */
-const m = {
+const y = {
   video: "vidPlayer",
   btnSound: "btnSound",
   icoIsMuted: "icoIsMuted",
@@ -8,7 +8,7 @@ const m = {
   btnReplay: "Replay",
   countdown: "countdown"
 }, Q = {
-  ...m,
+  ...y,
   soundControl: !0,
   countdownActive: !0,
   clicktoplay: !1,
@@ -222,7 +222,7 @@ p.missing = /* @__PURE__ */ Symbol("missing");
 let d = p;
 class k extends A {
 }
-class y extends k {
+class v extends k {
 }
 class Z {
   constructor(t, e, i) {
@@ -239,6 +239,10 @@ class Z {
   }
   get replayButton() {
     return this.scope.find(this.options.btnReplay);
+  }
+  /** The replay button's DOM node, `undefined` when the creative has no replay button, which is normal. */
+  get replayButtonNode() {
+    return this.scope.find(this.options.btnReplay)?.node;
   }
   get unmutedButton() {
     return this.scope.find(this.options.icoIsUnmuted);
@@ -267,7 +271,7 @@ class Z {
     if (!this._celtraVideo) {
       const t = this.options.video, e = this.getScreenObject(t);
       if (!e)
-        throw new y(`FAILED to find Celtra video component "${t}"; Check your Celtra component names.`);
+        throw new v(`FAILED to find Celtra video component "${t}"; Check your Celtra component names.`);
       this._celtraVideo = e;
     }
     return this._celtraVideo;
@@ -283,7 +287,7 @@ class Z {
     return e && this.scope.find(e) instanceof ScreenObject ? !0 : (this.log.warn(`warning: cannot find ScreenObject ${t}`), !1);
   }
   hasPlayButton() {
-    return this.hasScreenObject(m.btnPlay);
+    return this.hasScreenObject(y.btnPlay);
   }
   showPlayButton() {
     this.log.debug("showPlayButton()"), this.hasPlayButton() && this.playButton.showAction(this.actionCtx, {}, noop);
@@ -341,7 +345,7 @@ class f {
       typeof MutationObserver < "u" && (s = new MutationObserver(G), s.observe(t, { childList: !0, subtree: !0 }));
       const R = e.timeoutMs ?? _;
       n = setTimeout(() => {
-        o && (u(), M(new y(`Timed out waiting ${R}ms for <video> element inside #${t.id}`)));
+        o && (u(), M(new v(`Timed out waiting ${R}ms for <video> element inside #${t.id}`)));
       }, R);
     });
     return Object.assign(E, { cancel: a });
@@ -525,7 +529,7 @@ class it {
     this.videoElementWait = s, s.then((n) => {
       this.videoElementWait = void 0, e(n);
     }).catch((n) => {
-      this.videoElementWait = void 0, n instanceof y && this.log.warn("Video element not found for playback checks before timeout");
+      this.videoElementWait = void 0, n instanceof v && this.log.warn("Video element not found for playback checks before timeout");
     });
   }
   clearVideoElementWait() {
@@ -1159,7 +1163,7 @@ class b extends V {
 typeof window < "u" && (window.MbkCeltraTrack = b);
 class ct {
   constructor(t, e, i, s, n, o) {
-    this.elementManager = t, this.options = e, this.setStatus = i, this.state = s, this.context = n, this.trackingKey = "video", this.mediaPlay = { verb: "play", role: "media" }, this.mediaPause = { verb: "pause", role: "media" }, this.mediaSelect = { verb: "select", role: "media" }, this.mediaLegacy = { verb: "legacy", role: "media" }, this.legacyEventsMapping = [], this.firedSoundEvents = /* @__PURE__ */ new Set(), this.log = o.enter("VideoEventHandlers"), this.track = b.shared(this, {
+    this.elementManager = t, this.options = e, this.setStatus = i, this.state = s, this.context = n, this.trackingKey = "video", this.mediaPlay = { verb: "play", role: "media" }, this.mediaPause = { verb: "pause", role: "media" }, this.controlSelect = { verb: "select", role: "control" }, this.mediaLegacy = { verb: "legacy", role: "media" }, this.legacyEventsMapping = [], this.reportedSoundEvents = /* @__PURE__ */ new Set(), this.log = o.enter("VideoEventHandlers"), this.track = b.shared(this, {
       initiator: this.elementManager.getScreenObject(this.options.video),
       impressionId: this.context.impressionId,
       endpoint: this.context.endpoint,
@@ -1173,7 +1177,7 @@ class ct {
     return this.context.screen;
   }
   onPlaying(t) {
-    this.trackPlayback(this.mediaPlay, t), this.state.hasVideoPlayed = !0, this.state.hasVideoCompleted = !1, this.elementManager.hidePlayButton(), this.elementManager.hasScreenObject(m.btnReplay) && this.elementManager.replayButton.hideAction(this.actionCtx, {}, noop), d.hasBool(this.options, "soundControl") && this.elementManager.hasScreenObject(m.btnSound) && this.elementManager.soundButton.showAction(this.actionCtx, {}, noop), d.hasBool(this.options, "countdownActive") && this.elementManager.hasScreenObject(m.countdown) && this.elementManager.countdown.showAction(this.actionCtx, {}, noop), this.setStatus("playing");
+    this.trackPlayback(this.mediaPlay, t), this.state.hasVideoPlayed = !0, this.state.hasVideoCompleted = !1, this.elementManager.hidePlayButton(), this.elementManager.hasScreenObject("btnReplay") && this.elementManager.replayButton.hideAction(this.actionCtx, {}, noop), d.hasBool(this.options, "soundControl") && this.elementManager.hasScreenObject(y.btnSound) && this.elementManager.soundButton.showAction(this.actionCtx, {}, noop), d.hasBool(this.options, "countdownActive") && this.elementManager.hasScreenObject(y.countdown) && this.elementManager.countdown.showAction(this.actionCtx, {}, noop), this.setStatus("playing");
   }
   /**
    * @param userInitiated — analytics: true only for a real on-video tap
@@ -1197,35 +1201,34 @@ class ct {
     this.setStatus("unmuted");
   }
   onEnded() {
-    this.state.hasVideoCompleted = !0, this.elementManager.hasScreenObject(m.btnReplay) && this.elementManager.replayButton.showAction(this.actionCtx, {}, noop), d.hasBool(this.options, "showPlayBtnOnEnd") ? this.elementManager.showPlayButton() : this.elementManager.hidePlayButton(), this.elementManager.hasScreenObject(m.btnSound) && (d.hasBool(this.options, "showSoundBtnOnEnd") ? this.elementManager.soundButton.showAction(this.actionCtx, {}, noop) : this.elementManager.soundButton.hideAction(this.actionCtx, {}, noop)), this.elementManager.hasScreenObject(m.countdown) && (d.hasBool(this.options, "showCountdownOnEnd") ? this.elementManager.countdown.showAction(this.actionCtx, {}, noop) : this.elementManager.countdown.hideAction(this.actionCtx, {}, noop)), this.setStatus("ended");
+    this.state.hasVideoCompleted = !0, this.elementManager.hasScreenObject("btnReplay") && this.elementManager.replayButton.showAction(this.actionCtx, {}, noop), d.hasBool(this.options, "showPlayBtnOnEnd") ? this.elementManager.showPlayButton() : this.elementManager.hidePlayButton(), this.elementManager.hasScreenObject(y.btnSound) && (d.hasBool(this.options, "showSoundBtnOnEnd") ? this.elementManager.soundButton.showAction(this.actionCtx, {}, noop) : this.elementManager.soundButton.hideAction(this.actionCtx, {}, noop)), this.elementManager.hasScreenObject(y.countdown) && (d.hasBool(this.options, "showCountdownOnEnd") ? this.elementManager.countdown.showAction(this.actionCtx, {}, noop) : this.elementManager.countdown.hideAction(this.actionCtx, {}, noop)), this.setStatus("ended");
   }
   toggleSound() {
     const t = this.scope.find(String(this.options.video));
-    t.muted ? (t.unMuteAction(this.actionCtx, {}, noop), this.state.userUnmuted = !0, this.trackSound("mbk_video_unmuted")) : (t.muteAction(this.actionCtx, {}, noop), this.state.userUnmuted = !1, this.trackSound("mbk_video_muted"));
+    t.muted ? (t.unMuteAction(this.actionCtx, {}, noop), this.state.userUnmuted = !0, this.trackSound("mbk_video_unmuted", "unmute")) : (t.muteAction(this.actionCtx, {}, noop), this.state.userUnmuted = !1, this.trackSound("mbk_video_muted", "mute"));
   }
   /**
-   * A tap on the replay button. Every one counts, and each is a gesture, so it gets a fresh
-   * user-initiated context. Celtra receives it as `intReplay`.
+   * A tap on the replay button, named after it. Every one counts, and none has a Celtra event. Each
+   * is a gesture, so it gets a fresh user-initiated context.
    */
   onReplay() {
-    this.log.debug("[Event] - intReplay");
-    const t = this.track.context({ scope: void 0, userInitiated: !0, actionContext: void 0, fireLegacyEvent: !1 });
-    this.track.repeated({ ...this.mediaSelect, name: this.options.video, legacyEvent: "intReplay" }, t);
+    this.log.debug(`[Event] - ${this.options.btnReplay}`);
+    const t = this.track.context({ scope: void 0, userInitiated: !0, actionContext: void 0, fireLegacyEvent: !0 });
+    this.track.repeated({ ...this.controlSelect, name: this.options.btnReplay }, t);
   }
   /**
    * One sound toggle, with its cause.
    *
    * A toggle is always a tap, so it gets a fresh user-initiated context rather than the shared
-   * playback one. The raw signal goes out on every toggle; the Celtra event, under this exact name,
-   * only on the first of each, which is what Celtra's reports count. The raw signal carries the name
-   * as its join key either way.
+   * playback one. The first of each goes out under its legacy name, which fires the Celtra event and
+   * is the join key to it. The ones after carry no legacy name, so that `vs2` stays one row per Celtra
+   * event: they are a select on the control, named after what the toggle did, since the hotspot that
+   * calls `toggleSound()` is not one this script knows.
    */
-  trackSound(t) {
-    this.log.debug(`[Event] - ${t}`);
-    const e = !this.firedSoundEvents.has(t);
-    this.firedSoundEvents.add(t);
-    const i = this.track.context({ scope: void 0, userInitiated: !0, actionContext: void 0, fireLegacyEvent: e });
-    this.track.repeated({ ...this.mediaLegacy, name: this.options.video, legacyEvent: t }, i);
+  trackSound(t, e) {
+    this.log.debug(`[Event] - ${e}`);
+    const i = this.track.context({ scope: void 0, userInitiated: !0, actionContext: void 0, fireLegacyEvent: !0 });
+    this.reportedSoundEvents.has(t) ? this.track.repeated({ ...this.controlSelect, name: e }, i) : (this.reportedSoundEvents.add(t), this.track.once({ ...this.mediaLegacy, name: this.options.video, legacyEvent: t }, i));
   }
   /**
    * One playback signal, with its cause.
@@ -1314,7 +1317,7 @@ class ht {
   legacyQuartileEvent(t) {
     const e = Object.keys(this.quartilePercents).find((i) => this.quartilePercents[i] === t);
     if (!e)
-      throw new y(`No Celtra event for a media progress at ${t}%`);
+      throw new v(`No Celtra event for a media progress at ${t}%`);
     return this.quartileEventMap[e];
   }
   createQuartileEvents() {
@@ -1518,7 +1521,7 @@ const ut = {
   <path d="m39,14-17,15H6V48H22l17,15z" fill="currentColor" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>
   <path d="m49,26 20,24m0-24-20,24" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
 </svg>
-`.trim(), v = class v {
+`.trim(), m = class m {
   constructor(t, e, i) {
     if (this.context = t, this.scriptName = i, this.status = "unstarted", this.state = {
       hasVideoPlayed: !1,
@@ -1527,8 +1530,8 @@ const ut = {
       // re-entry so playIfAllowed does not force-mute after the user chose sound.
       userUnmuted: !1
     }, this.lastClickAt = 0, this.suppressNextPausePlayButton = !1, !t.ctx)
-      throw new y("ActionContext not found");
-    v.instanceCount++, this.log = I.enter(this.scriptName).enter("VideoController#" + v.instanceCount), this.options = {
+      throw new v("ActionContext not found");
+    m.instanceCount++, this.log = I.enter(this.scriptName).enter("VideoController#" + m.instanceCount), this.options = {
       ...e,
       ...e.videoCountdown ? { videoCountdown: { autoSync: !0, ...e.videoCountdown } } : {}
     }, this.log.debug("Options initialized:", this.options), this.context.screen.mbkVidController = this, this.elementManager = new Z(this.context, this.options, this.log), this.safeframeHandler = new et(this.log), this.viewportObserver = new tt(
@@ -1597,7 +1600,7 @@ const ut = {
   }
   get videoElement() {
     if (!this._videoElement)
-      throw new y("Expected <video> element");
+      throw new v("Expected <video> element");
     return this._videoElement;
   }
   onPlaying() {
@@ -1613,7 +1616,7 @@ const ut = {
   }
   /** Whether a genuine on-video tap happened recently enough to mark play/pause as user-initiated for analytics. */
   isUserGesture() {
-    return Date.now() - this.lastClickAt < v.USER_CLICK_WINDOW_MS;
+    return Date.now() - this.lastClickAt < m.USER_CLICK_WINDOW_MS;
   }
   /**
    * Whether a click landed on the replay button. Read from its live node on each click, because the
@@ -1621,15 +1624,8 @@ const ut = {
    * is wired in the Celtra builder rather than here. A missing button is normal, so it is not warned.
    */
   isReplayTap(t) {
-    if (!t)
-      return !1;
-    let e;
-    try {
-      e = this.elementManager.replayButton?.node;
-    } catch {
-      e = void 0;
-    }
-    return !!e && e.contains(t);
+    const e = this.elementManager.replayButtonNode;
+    return e !== void 0 && e.contains(t);
   }
   onPause() {
     this.log.debug("onPause()");
@@ -1757,7 +1753,7 @@ const ut = {
   }
   playWhenAppearing() {
     if (typeof IntersectionObserver > "u")
-      throw new y("IntersectionObserver not available, cannot wait for video viewport appearance");
+      throw new v("IntersectionObserver not available, cannot wait for video viewport appearance");
     this.log.debug("Waiting for video to appear in viewport...");
     const t = new IntersectionObserver((e) => {
       e.some((s) => s.isIntersecting) && (t.disconnect(), this.log.debug("Video appeared in viewport, playing..."), this.playIfAllowed());
@@ -1812,15 +1808,15 @@ const ut = {
   initializeCountdown() {
     if (!this.options.countdownActive)
       return;
-    if (this.options.countdown !== m.countdown && !this.elementManager.hasScreenObject(m.countdown))
-      throw new y(
+    if (this.options.countdown !== y.countdown && !this.elementManager.hasScreenObject(y.countdown))
+      throw new v(
         `Countdown component "${this.options.countdown}" not found; Check your Celtra component names.`
       );
     this.videoCountdown?.destroy(), this.videoCountdown = void 0;
     const t = this.elementManager.countdown?.node, e = pt(
       t ? {
         ...this.options.videoCountdown,
-        ...v.RESET_COUNTDOWN_OPTIONS
+        ...m.RESET_COUNTDOWN_OPTIONS
       } : this.options.videoCountdown
     );
     t && this.options.videoCountdown && this.log.warn(
@@ -1828,7 +1824,7 @@ const ut = {
     );
     const i = this.celtraVideo, s = i.getNode(), n = t || s?.parentElement || this.context.screen.getNode();
     if (!n)
-      throw new y("Countdown parent container not found");
+      throw new v("Countdown parent container not found");
     const o = Math.round(i.getDuration()) * 1e3;
     this.videoCountdown = new dt(n, o, e), this.videoCountdown.show();
   }
@@ -1859,13 +1855,13 @@ const ut = {
     }), this.mountSoundDomUI();
   }
 };
-v.instanceCount = 0, v.USER_CLICK_WINDOW_MS = 700, v.RESET_COUNTDOWN_OPTIONS = {
+m.instanceCount = 0, m.USER_CLICK_WINDOW_MS = 700, m.RESET_COUNTDOWN_OPTIONS = {
   top: "0",
   left: "0",
   bottom: "auto",
   right: "auto"
 };
-let $ = v;
+let $ = m;
 class yt {
   constructor(t) {
     this.options = t, this.creative = this.resolveCreative(t.creative), this.screen = this.resolveScreen(t.screen), this.unit = this.resolveUnit(t.unit), this.ctx = this.resolveCtx(t.ctx);
