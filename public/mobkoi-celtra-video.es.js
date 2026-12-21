@@ -7,7 +7,7 @@ const m = {
   btnPlay: "btnPlay",
   btnReplay: "btnReplay",
   countdown: "countdown"
-}, Q = {
+}, X = {
   ...m,
   soundControl: !0,
   countdownActive: !0,
@@ -24,7 +24,7 @@ const m = {
   tagservice: !1,
   autoplayrejected: !1
 };
-class J {
+class W {
   constructor(t) {
     this.log = t.enter("SafeFrameUtil");
   }
@@ -63,9 +63,9 @@ class J {
     }
   }
 }
-class A extends Error {
+class M extends Error {
   constructor(t, e = void 0) {
-    super(t), this.name = new.target.name, this.cause = typeof e == "string" ? new A(e, void 0) : e;
+    super(t), this.name = new.target.name, this.cause = typeof e == "string" ? new M(e, void 0) : e;
   }
   toString() {
     return super.toString() + (this.cause ? `
@@ -100,8 +100,8 @@ class E {
     return t.parent = this, t;
   }
 }
-const W = new E("MOBKOI");
-class X {
+const q = new E("MOBKOI");
+class Y {
   constructor(t, e) {
     this.currentWindow = t, this.log = e;
   }
@@ -124,12 +124,12 @@ class X {
     }
   }
 }
-const Y = new X(globalThis, W.enter("HttpUtil")), C = class C extends E {
+const Z = new Y(globalThis, q.enter("HttpUtil")), x = class x extends E {
   constructor(t, e) {
     super(t), this.options = e;
   }
   get endpoint() {
-    return this.options.errorEndpoint ?? C.defaultEndpoint;
+    return this.options.errorEndpoint ?? x.defaultEndpoint;
   }
   /** Completes where errors are reported. Undefined values keep the current ones. */
   configure(t) {
@@ -139,7 +139,7 @@ const Y = new X(globalThis, W.enter("HttpUtil")), C = class C extends E {
     super.error(...t), this.report(t);
   }
   enter(t) {
-    return this.add(new C(t, this.options));
+    return this.add(new x(t, this.options));
   }
   report(t) {
     try {
@@ -153,17 +153,17 @@ const Y = new X(globalThis, W.enter("HttpUtil")), C = class C extends E {
         detail: e?.stack ?? "",
         env: globalThis.navigator?.userAgent ?? ""
       });
-      Y.sendBeacon(`${this.endpoint}/log?${i}`);
+      Z.sendBeacon(`${this.endpoint}/log?${i}`);
     } catch (e) {
       this.debug("Could not report the error", e);
     }
   }
 };
-C.defaultEndpoint = "https://client-err.mobkoi.com";
-let B = C;
-const F = new B("Celtra", { errorEndpoint: void 0, impressionId: void 0 });
-W.add(F);
-const I = F, p = class p {
+x.defaultEndpoint = "https://client-err.mobkoi.com";
+let B = x;
+const z = new B("Celtra", { errorEndpoint: void 0, impressionId: void 0 });
+q.add(z);
+const P = z, p = class p {
   static deepMerge(t, e) {
     const i = { ...t };
     for (const s of Object.keys(e)) {
@@ -221,11 +221,11 @@ const I = F, p = class p {
 };
 p.missing = /* @__PURE__ */ Symbol("missing");
 let d = p;
-class k extends A {
+class I extends M {
 }
-class w extends k {
+class w extends I {
 }
-class Z {
+class _ {
   constructor(t, e, i) {
     this.context = t, this.options = e, this.elements = {}, this.log = i.enter("VideoElementManager");
   }
@@ -308,8 +308,8 @@ class Z {
     t ? t.style.display = "none" : defer(() => this.hideNativeControls());
   }
 }
-const _ = 1e4;
-class f {
+const tt = 1e4;
+class g {
   /**
    * Look for a <video> inside a container.
    */
@@ -321,31 +321,31 @@ class f {
    */
   static expectInto(t, e = {}) {
     if (!t)
-      return f.cancellableRejectedPromise(new Error("Cannot wait for video element without a container"));
-    const i = f.findInto(t);
+      return g.cancellableRejectedPromise(new Error("Cannot wait for video element without a container"));
+    const i = g.findInto(t);
     if (i)
       return Object.assign(Promise.resolve(i), { cancel: noop });
     e.onWaiting?.();
     let s, n, o = !0, a = noop;
     const u = () => {
       o = !1, s && (s.disconnect(), s = void 0), n && (clearTimeout(n), n = void 0);
-    }, S = new Promise((P, M) => {
+    }, b = new Promise((k, A) => {
       a = () => {
-        o && (u(), M(new Error("Video element wait cancelled")));
+        o && (u(), A(new Error("Video element wait cancelled")));
       };
-      const G = () => {
+      const J = () => {
         if (!o)
           return;
-        const D = f.findInto(t);
-        D && (u(), P(D));
+        const D = g.findInto(t);
+        D && (u(), k(D));
       };
-      typeof MutationObserver < "u" && (s = new MutationObserver(G), s.observe(t, { childList: !0, subtree: !0 }));
-      const H = e.timeoutMs ?? _;
+      typeof MutationObserver < "u" && (s = new MutationObserver(J), s.observe(t, { childList: !0, subtree: !0 }));
+      const F = e.timeoutMs ?? tt;
       n = setTimeout(() => {
-        o && (u(), M(new w(`Timed out waiting ${H}ms for <video> element inside #${t.id}`)));
-      }, H);
+        o && (u(), A(new w(`Timed out waiting ${F}ms for <video> element inside #${t.id}`)));
+      }, F);
     });
-    return Object.assign(S, { cancel: a });
+    return Object.assign(b, { cancel: a });
   }
   /**
    * Wait for a Celtra view/page to appear before starting the DOM video wait.
@@ -353,16 +353,16 @@ class f {
    */
   static expectIntoWhenAppeared(t, e, i = {}) {
     if (!t || t.hasAppearedAtLeastOnce)
-      return f.expectInto(e, i);
+      return g.expectInto(e, i);
     const s = typeof t.on == "function" ? t.on.bind(t) : typeof t.once == "function" ? t.once.bind(t) : void 0;
     if (!s)
-      return f.expectInto(e, i);
+      return g.expectInto(e, i);
     let n = !0, o, a = noop;
-    const u = new Promise((S, P) => {
+    const u = new Promise((b, k) => {
       a = () => {
-        n && (n = !1, o?.cancel(), P(new Error("Video element wait cancelled")));
+        n && (n = !1, o?.cancel(), k(new Error("Video element wait cancelled")));
       }, s("appeared", () => {
-        n && (o = f.expectInto(e, i), o.then(S).catch(P));
+        n && (o = g.expectInto(e, i), o.then(b).catch(k));
       });
     });
     return Object.assign(u, { cancel: a });
@@ -371,7 +371,7 @@ class f {
     return Object.assign(Promise.reject(t), { cancel: noop });
   }
 }
-class tt {
+class et {
   constructor(t, e, i, s, n) {
     this.elementManager = t, this.options = e, this.onViewportChange = i, this.activationView = n, this.isInViewport = !1, this.setupId = 0, this.log = s.enter("VideoViewportObserver");
   }
@@ -386,7 +386,7 @@ class tt {
     if (!e)
       return;
     const i = e.getNode();
-    f.expectIntoWhenAppeared(this.activationView, i, {
+    g.expectIntoWhenAppeared(this.activationView, i, {
       onWaiting: () => {
         this.log.warn("Video element not found for viewport observer, waiting for it to be inserted");
       }
@@ -413,9 +413,9 @@ class tt {
     this.setupId++, this.visibilityObserver && (this.visibilityObserver.disconnect(), this.visibilityObserver = void 0);
   }
 }
-class et {
+class it {
   constructor(t) {
-    this.log = t.enter("VideoSafeFrameHandler"), this.safeframeUtil = new J(this.log);
+    this.log = t.enter("VideoSafeFrameHandler"), this.safeframeUtil = new W(this.log);
   }
   /**
    * Attempts to setup SafeFrame monitoring for video playback
@@ -443,7 +443,7 @@ class et {
     this.sfInterval && (clearInterval(this.sfInterval), this.sfInterval = void 0);
   }
 }
-class it {
+class st {
   constructor(t, e, i, s, n, o, a) {
     this.context = t, this.elementManager = e, this.options = i, this.safeframeHandler = s, this.setStatus = n, this.controller = a, this.playSuccessFlag = !1, this.log = o.enter("VideoPlaybackController");
   }
@@ -495,7 +495,7 @@ class it {
     }
     if (!i.hasAppearedAtLeastOnce && typeof i.on == "function") {
       i.on("appeared", () => {
-        f.findInto(e) ? this.fireChecks() : this.waitForVideoElement(e, () => this.fireChecks());
+        g.findInto(e) ? this.fireChecks() : this.waitForVideoElement(e, () => this.fireChecks());
       });
       return;
     }
@@ -518,7 +518,7 @@ class it {
   waitForVideoElement(t, e, i) {
     if (this.videoElementWait)
       return;
-    const s = f.expectIntoWhenAppeared(i, t, {
+    const s = g.expectIntoWhenAppeared(i, t, {
       onWaiting: () => {
         this.log.debug("Video element not found for playback checks, waiting for it to be inserted");
       }
@@ -567,12 +567,12 @@ class it {
     });
   }
 }
-class q {
+class K {
   constructor(t) {
     this.scope = t.scope, this.userInitiated = t.userInitiated;
   }
 }
-class T extends q {
+class T extends K {
   constructor(t, e) {
     super(t), this.actionContext = e, this.fireLegacyEvent = t.fireLegacyEvent;
   }
@@ -599,7 +599,7 @@ class N {
     return i.trackCustomEventAction(s, { name: n }, () => this.log.debug("Celtra event accepted:", n)), !0;
   }
 }
-class st {
+class nt {
   constructor(t, e, i) {
     this.key = t, this.initiator = i, this.log = e.enter(`MbkCeltraContexts(${t})`);
   }
@@ -632,6 +632,240 @@ class st {
         this.log.warn("Could not create an ActionContext, falling back to the ambient one", s);
       }
     return e.mbkCtx ?? e.ctx;
+  }
+}
+class ot {
+  static lerp(t, e, i) {
+    return t + (e - t) * i;
+  }
+  static map(t, e, i, s, n) {
+    return i + (s - i) * ((n - t) / (e - t));
+  }
+  static clamp(t, e, i) {
+    return Math.min(Math.max(i, t), e);
+  }
+}
+const R = {
+  fps: 10,
+  threshold: { standard: 0.5, large: 0.3 }
+};
+class rt {
+  constructor(t, e, i) {
+    this.mode = null, this.threshold = null, this.state = null, this.previousState = !1, this.active = !1, this.config = R, this.hasInit = !1;
+    const s = i === void 0, n = s ? {} : t, o = s ? t : e, a = s ? e : i;
+    this.log = a.enter("MbkIsViewable"), this.safeFrameUtil = new W(this.log), this.config = d.deepMerge(R, n), this.callbacks = Array.isArray(o) ? o : [o], this.calculateThreshold = this.calculateThreshold.bind(this), this.init = this.init.bind(this), this.read = this.read.bind(this), this.threshold = this.calculateThreshold();
+    const u = this.resolveUnit(), b = u?.currentVariant ?? u;
+    b?.on && b.on("resize", () => {
+      this.threshold = this.calculateThreshold();
+    });
+  }
+  /**
+   * Resolves the CreativeUnit for viewability detection.
+   * Prefers config.unit (passed from Cpx.setup) over globalThis.unit
+   */
+  resolveUnit() {
+    return this.config.unit ?? globalThis.unit;
+  }
+  setupWebInView(t) {
+    return t?.inView?.active ? (this.mode = "webInView", this.start = () => {
+      this.active || t.inView.on("areaInViewRatioChanged", this.calcState.bind(this)), this.calcState(t.inView.areaInViewRatio), this.active = !0;
+    }, this.stop = () => {
+      t.inView.off("areaInViewRatioChanged", this.calcState.bind(this)), this.active = !1;
+    }, !0) : !1;
+  }
+  setupMraid(t) {
+    if (!t || typeof t != "object" || typeof t.getVersion != "function")
+      return !1;
+    const e = Number.parseInt(t.getVersion(), 10);
+    return this.mode = e >= 3 ? "mraidExposureChange" : "mraidIsViewable", this.start = () => {
+      !this.active && (this.mode === "mraidExposureChange" || this.mode === "mraidIsViewable") && (this.mode === "mraidExposureChange" ? t.addEventListener("exposureChange", this.calcState.bind(this)) : t.addEventListener("viewableChange", this.calcState.bind(this))), this.active || (this.intervalCount = 0, this.interval = setInterval(() => {
+        this.calcState(t.isViewable()), ++this.intervalCount >= 60 && clearInterval(this.interval);
+      }, 500)), this.calcState(t.isViewable()), this.active = !0;
+    }, this.stop = () => {
+      this.mode === "mraidExposureChange" ? t.removeEventListener("exposureChange", this.calcState.bind(this)) : t.removeEventListener("viewableChange", this.calcState.bind(this)), this.interval && clearInterval(this.interval), this.active = !1;
+    }, !0;
+  }
+  setupSafeFrame() {
+    return this.safeFrameUtil.check().passed ? (this.mode = "safeFrame", this.start = () => {
+      const e = this.safeFrameUtil.check().apiObject;
+      if (!this.active) {
+        if (typeof e.ext.inViewPercentage == "function")
+          this.interval = setInterval(
+            () => this.calcState(e.ext.inViewPercentage()),
+            1e3 / this.config.fps
+          ), this.calcState(e.ext.inViewPercentage());
+        else if (typeof e.ext.geom == "function") {
+          const i = () => {
+            const s = e.ext.geom().self;
+            return s.iv || s.h * s.yiv * (s.w * s.xiv) / (s.h * s.w);
+          };
+          this.interval = setInterval(() => this.calcState(i()), 1e3 / this.config.fps), this.calcState(i());
+        }
+        this.active = !0;
+      }
+    }, this.stop = () => {
+      clearInterval(this.interval), this.active = !1;
+    }, !0) : !1;
+  }
+  setupDetectionFailed() {
+    if (console.log("No valid viewability detector found!"), this.config.onLegacyEvent)
+      try {
+        this.config.onLegacyEvent("cpx-detectionFailed");
+      } catch (t) {
+        this.log.debug("Failed to track detection failure event", t);
+      }
+    this.mode = "detectionFailed", this.start = () => {
+      this.active || (this.state = !0, this.previousState = !1, this.callbacks.forEach((t) => {
+        t && typeof t == "function" && t(!0);
+      }), this.active = !0);
+    }, this.stop = () => {
+      this.active = !1;
+    }, this.config.onFailure && typeof this.config.onFailure == "function" && this.config.onFailure();
+  }
+  /**
+   * Initializes the viewability detector.
+   *
+   * Auto-detects the best available API and configures start/stop methods
+   * accordingly. Detection priority:
+   * 1. Celtra webInView
+   * 2. MRAID (mobile app)
+   * 3. SafeFrame (publisher)
+   * 4. None available → detectionFailed
+   *
+   * Only runs once - subsequent calls are ignored.
+   *
+   * @returns this (for method chaining)
+   *
+   * @example
+   * detector.init().start() // Chain initialization and start
+   */
+  init() {
+    if (this.hasInit)
+      return this;
+    const t = this.resolveUnit(), e = globalThis.mraid;
+    return this.setupWebInView(t) || this.setupMraid(e) || this.setupSafeFrame() || this.setupDetectionFailed(), this.hasInit = !0, this;
+  }
+  /**
+   * Reads the current state of the viewability detector.
+   *
+   * @returns Object containing all detector state:
+   *   - active: Whether detector is currently running
+   *   - config: Current configuration
+   *   - hasInit: Whether init() has been called
+   *   - mode: Detection mode being used
+   *   - state: Current viewability state (true/false)
+   *   - previousState: Previous viewability state
+   *   - threshold: Currently applied threshold value
+   */
+  read() {
+    return {
+      active: this.active,
+      config: this.config,
+      hasInit: this.hasInit,
+      mode: this.mode,
+      state: this.state,
+      previousState: this.previousState,
+      threshold: this.threshold
+    };
+  }
+  /**
+   * Starts viewability monitoring.
+   *
+   * This method is replaced during init() with mode-specific implementation.
+   * Do not call before init().
+   */
+  start() {
+  }
+  /**
+   * Stops viewability monitoring.
+   *
+   * This method is replaced during init() with mode-specific implementation.
+   * Clears any active intervals/listeners.
+   */
+  stop() {
+  }
+  /**
+   * Updates the viewability state and fires callbacks if changed.
+   *
+   * @param val - New viewability state (true/false/undefined)
+   * @returns null if val is undefined
+   * @private
+   */
+  updateState(t) {
+    if (t === void 0)
+      return null;
+    this.previousState = this.state || !1, this.state = t, this.previousState !== this.state && this.callbacks.forEach((e) => {
+      e && typeof e == "function" && e(this.state);
+    });
+  }
+  /**
+   * Calculates the appropriate viewability threshold based on ad size.
+   *
+   * IAB standards use different thresholds for large vs. standard ads:
+   * - Standard ads (≤242,500px²): 50% visible required
+   * - Large ads (>242,500px²): 30% visible required
+   *
+   * @returns The threshold value (0.3 for large, 0.5 for standard)
+   * @private
+   *
+   * @example
+   * // 300x250 = 75,000px² → standard threshold (0.5)
+   * // 970x250 = 242,500px² → standard threshold (0.5)
+   * // 300x600 = 180,000px² → standard threshold (0.5)
+   * // 970x250 = 242,500px² → standard threshold (0.5)
+   * // But 971x250 = 242,750px² → large threshold (0.3)
+   */
+  calculateThreshold() {
+    const t = this.resolveUnit(), e = t?.size?.width, i = t?.size?.height;
+    return typeof e == "number" && typeof i == "number" ? e * i > 242500 ? this.config.threshold.large : this.config.threshold.standard : this.config.threshold.standard;
+  }
+  /**
+   * Calculates viewability state from a raw value.
+   *
+   * Handles different value formats based on detection mode:
+   * - webInView/safeFrame/mraidExposureChange: Numeric ratio (0-1 or 0-100)
+   * - mraidIsViewable: Boolean value
+   *
+   * Normalizes values to 0-1 range and compares against threshold.
+   *
+   * @param val - Raw viewability value from API
+   * @private
+   */
+  calcState(t) {
+    switch (this.mode) {
+      case "webInView":
+      case "safeFrame":
+      case "mraidExposureChange": {
+        const e = t > 1 ? t / 100 : t;
+        this.updateState(ot.clamp(0, 1, e) >= (this.threshold || 0));
+        break;
+      }
+      case "mraidIsViewable":
+        this.updateState(!!t);
+        break;
+      default:
+        this.updateState(!1);
+    }
+  }
+}
+class at {
+  constructor(t, e) {
+    this.unit = t, this.detector = null, this.log = e.enter("MbkCeltraViewability");
+  }
+  watch(t) {
+    if (this.unit === null || this.unit.hasAppearedAtLeastOnce) {
+      this.start(t);
+      return;
+    }
+    this.unit.once("appeared", () => this.start(t));
+  }
+  stop() {
+    this.detector?.stop(), this.detector = null;
+  }
+  start(t) {
+    this.log.debug("Watching the viewability");
+    const e = this.unit === null ? {} : { unit: this.unit };
+    this.detector = new rt(e, t, this.log), this.detector.init().start(), this.detector.read().state === !1 && t(!1);
   }
 }
 class l {
@@ -687,11 +921,11 @@ class l {
     return e.join(">");
   }
 }
-class c {
+class h {
   /** Query parameters for one signal. Undefined values are omitted rather than sent empty. */
   static of(t, e, i) {
     const s = { k: t.verb, vs1: t.role };
-    return c.set(s, "vs2", t.legacyEvent), c.set(s, "vs3", t.name), c.set(s, "vs4", l.path(t.scope) || void 0), c.set(s, "vs5", t.mode), c.set(s, "vi1", t.index), c.set(s, "vi2", t.ms), c.set(s, "vi3", t.from), c.set(s, "vi4", t.to), c.set(s, "vi5", t.completed === void 0 ? void 0 : Number(t.completed)), c.set(s, "vi6", Number(e.userInitiated)), c.set(s, "vf1", t.percent), c.set(s, "vf2", t.modeMs), c.set(s, "iid", i), s;
+    return h.set(s, "vs2", t.legacyEvent), h.set(s, "vs3", t.name), h.set(s, "vs4", l.path(t.scope) || void 0), h.set(s, "vs5", t.mode), h.set(s, "vi1", t.index), h.set(s, "vi2", t.ms), h.set(s, "vi3", t.from), h.set(s, "vi4", t.to), h.set(s, "vi5", t.completed === void 0 ? void 0 : Number(t.completed)), h.set(s, "vi6", Number(e.userInitiated)), h.set(s, "vf1", t.percent), h.set(s, "vf2", t.modeMs), h.set(s, "iid", i), s;
   }
   static toQueryString(t) {
     return Object.keys(t).map((e) => `${encodeURIComponent(e)}=${encodeURIComponent(String(t[e]))}`).join("&");
@@ -704,31 +938,31 @@ class c {
    */
   static url(t, e, i, s) {
     const n = t.includes("{{event}}") ? t.replace("{{event}}", encodeURIComponent(e.legacyEvent ?? e.verb)) : t, o = n.includes("?") ? "&" : "?";
-    return `${n}${o}${c.toQueryString(c.of(e, i, s))}`;
+    return `${n}${o}${h.toQueryString(h.of(e, i, s))}`;
   }
   static set(t, e, i) {
     i != null && i !== "" && (t[e] = i);
   }
 }
-const g = class g {
+const f = class f {
   constructor(t) {
     this.options = t;
   }
   get endpoint() {
-    return this.options.endpoint ?? this.runtimeParam(g.endpointParam) ?? g.defaults.endpoint;
+    return this.options.endpoint ?? this.runtimeParam(f.endpointParam) ?? f.defaults.endpoint;
   }
   get errorEndpoint() {
-    return this.options.errorEndpoint ?? this.runtimeParam(g.errorEndpointParam);
+    return this.options.errorEndpoint ?? this.runtimeParam(f.errorEndpointParam);
   }
   // leftover for video package
   get impressionId() {
-    return this.options.impressionId ?? this.runtimeParam(g.impressionIdParam) ?? (typeof creative < "u" ? creative?.sessionId : void 0);
+    return this.options.impressionId ?? this.runtimeParam(f.impressionIdParam) ?? (typeof creative < "u" ? creative?.sessionId : void 0);
   }
   get pixelFallback() {
-    return this.options.pixelFallback ?? g.defaults.pixelFallback;
+    return this.options.pixelFallback ?? f.defaults.pixelFallback;
   }
   get log() {
-    return this.options.log ?? g.defaults.log();
+    return this.options.log ?? f.defaults.log();
   }
   /** Completes the configuration in place. Later values win, undefined ones leave the current one. */
   update(t) {
@@ -743,13 +977,13 @@ const g = class g {
     return typeof i == "string" && i ? i : void 0;
   }
 };
-g.endpointParam = "externalSignalTrackerURI", g.impressionIdParam = "externalSessionId", g.errorEndpointParam = "externalClientErrorURI", g.defaults = {
+f.endpointParam = "externalSignalTrackerURI", f.impressionIdParam = "externalSessionId", f.errorEndpointParam = "externalClientErrorURI", f.defaults = {
   endpoint: "https://events.mobkoi.com/engagement",
   pixelFallback: !0,
   log: () => new E("mbk")
 };
-let y = g;
-class nt {
+let y = f;
+class ht {
   constructor(t, e) {
     this.config = t, this.name = "beacon", this.log = e.enter("MbkBeaconChannel");
   }
@@ -760,7 +994,7 @@ class nt {
     const s = globalThis.navigator?.sendBeacon;
     if (typeof s != "function")
       return this.log.debug("sendBeacon unavailable"), !1;
-    const n = c.url(i, t, e, this.config.impressionId), o = s.call(globalThis.navigator, n);
+    const n = h.url(i, t, e, this.config.impressionId), o = s.call(globalThis.navigator, n);
     return this.log.debug(o ? "queued" : "refused", n), o;
   }
 }
@@ -770,8 +1004,8 @@ L.mapping = [
   { kind: { verb: "click", role: "cta" }, legacyEvent: () => "clickSite" },
   { kind: { verb: "click", role: "unit" }, legacyEvent: () => "clickSite" }
 ];
-let j = L;
-class z {
+let U = L;
+class G {
   constructor(t, e, i) {
     this.key = e, this.resolvers = /* @__PURE__ */ new Map(), this.log = t.enter(`MbkLegacyEvents(${e})`), this.declare(i);
   }
@@ -809,7 +1043,7 @@ class z {
       }
   }
 }
-class ot {
+class ct {
   constructor(t, e) {
     this.config = t, this.name = "pixel", this.pending = /* @__PURE__ */ new Set(), this.log = e.enter("MbkPixelChannel");
   }
@@ -819,13 +1053,13 @@ class ot {
       return !1;
     if (typeof Image != "function")
       return this.log.debug("Image unavailable"), !1;
-    const s = c.url(i, t, e, this.config.impressionId), n = new Image();
+    const s = h.url(i, t, e, this.config.impressionId), n = new Image();
     this.pending.add(n);
     const o = () => this.pending.delete(n);
     return n.onload = o, n.onerror = o, n.src = s, this.log.debug("sent", s), !0;
   }
 }
-class rt {
+class lt {
   constructor(t, e) {
     this.config = t, this.log = e.enter("MbkTrackErrorReporter");
   }
@@ -847,11 +1081,11 @@ class rt {
       }
   }
 }
-class K extends A {
+class Q extends M {
 }
-class at {
+class dt {
   constructor(t, e, i) {
-    this.impression = t, this.document = e, this.flushables = /* @__PURE__ */ new Set(), this.flushed = /* @__PURE__ */ new Set(), this.hidden = !1, this.started = !1, this.onVisibilityChange = () => {
+    this.impression = t, this.document = e, this.flushables = /* @__PURE__ */ new Set(), this.flushed = /* @__PURE__ */ new Set(), this.hidden = !1, this.viewable = !0, this.started = !1, this.onVisibilityChange = () => {
       this.document.visibilityState === "hidden" ? this.hide("visibilitychange") : this.show("visibilitychange");
     }, this.onPageHide = () => {
       this.hide("pagehide");
@@ -872,7 +1106,14 @@ class at {
       this.log.debug("Segment already registered");
       return;
     }
-    this.flushables.add(t), this.hidden && this.flush(t, this.impression.elapsedMs(), "register");
+    this.flushables.add(t), this.observed() || this.flush(t, this.impression.elapsedMs(), "register");
+  }
+  /**
+   * The viewability of the ad changed: scrolled away closes the open segments like a hidden page does, and
+   * the return reopens them once the page is visible too. Reporting the state already known does nothing.
+   */
+  setViewable(t) {
+    this.viewable !== t && (this.viewable = t, t ? this.show("viewability") : this.flushAll("viewability"));
   }
   /** Stops flushing and resuming that segment. Its current state is the script's to close. */
   unregister(t) {
@@ -886,16 +1127,22 @@ class at {
   stop() {
     this.started && (this.document.removeEventListener("visibilitychange", this.onVisibilityChange), this.document.defaultView?.removeEventListener("pagehide", this.onPageHide), this.document.defaultView?.removeEventListener("pageshow", this.onPageShow), this.started = !1, this.log.debug("Stopped listening to the page lifecycle"));
   }
+  observed() {
+    return !this.hidden && this.viewable;
+  }
   /** The first transition to hidden flushes every open segment, all at one instant. */
   hide(t) {
-    this.hidden = !0;
+    this.hidden = !0, this.flushAll(t);
+  }
+  flushAll(t) {
     const e = this.impression.elapsedMs();
     for (const i of [...this.flushables])
       this.flush(i, e, t);
   }
-  /** The return to visible resumes every segment a flush closed, all at one instant. */
+  /** The return to observed resumes every segment a flush closed, all at one instant. */
   show(t) {
-    this.hidden = !1;
+    if (t !== "viewability" && (this.hidden = !1), !this.observed())
+      return;
     const e = this.impression.elapsedMs();
     for (const i of [...this.flushed])
       this.flushed.delete(i), this.log.debug(`${t}: resuming a segment at ${e}ms`), this.invoke(i, "resume", e);
@@ -912,26 +1159,26 @@ class at {
     try {
       t[e](i);
     } catch (s) {
-      this.log.error(new K(`Segment ${e} hook failed at ${i}ms`, s));
+      this.log.error(new Q(`Segment ${e} hook failed at ${i}ms`, s));
     }
   }
 }
-const h = class h {
+const c = class c {
   constructor(t) {
-    this.tracks = /* @__PURE__ */ new Map(), this.emitted = /* @__PURE__ */ new Set(), this.states = /* @__PURE__ */ new Map(), this.config = new y(t), this.log = this.config.log.enter("MbkImpression"), this.startedAt = h.now(), this.beacon = new nt(this.config, this.log), this.pixel = new ot(this.config, this.log), this.reporter = new rt(this.config, this.log), this.coreLegacyEvents = new z(this.log, "core", j.mapping), this.visibility = new at(this, globalThis.document, this.log);
+    this.viewability = null, this.tracks = /* @__PURE__ */ new Map(), this.emitted = /* @__PURE__ */ new Set(), this.states = /* @__PURE__ */ new Map(), this.config = new y(t), this.log = this.config.log.enter("MbkImpression"), this.startedAt = c.now(), this.beacon = new ht(this.config, this.log), this.pixel = new ct(this.config, this.log), this.reporter = new lt(this.config, this.log), this.coreLegacyEvents = new G(this.log, "core", U.mapping), this.visibility = new dt(this, globalThis.document, this.log);
   }
   /** The one impression of this creative, created on first use. */
   static shared(t) {
-    const e = h.storage(), i = e[h.storageKey];
+    const e = c.storage(), i = e[c.storageKey];
     if (i)
       return i.configure(t), i;
-    const s = new h(t);
-    return e[h.storageKey] = s, s;
+    const s = new c(t);
+    return e[c.storageKey] = s, s;
   }
   /** Releases and drops it. For tests, and for a creative that reloads its scripts. */
   static reset() {
-    const t = h.storage();
-    t[h.storageKey]?.release(), delete t[h.storageKey];
+    const t = c.storage();
+    t[c.storageKey]?.release(), delete t[c.storageKey];
   }
   /**
    * Stash on `unit` when available, else on the window, following the precedent set by
@@ -939,7 +1186,7 @@ const h = class h {
    */
   static storage() {
     const t = globalThis;
-    return t.unit ? t.unit : (t[h.windowStorageKey] || (t[h.windowStorageKey] = {}), t[h.windowStorageKey]);
+    return t.unit ? t.unit : (t[c.windowStorageKey] || (t[c.windowStorageKey] = {}), t[c.windowStorageKey]);
   }
   static now() {
     const t = globalThis.performance;
@@ -957,9 +1204,18 @@ const h = class h {
   unregister(t) {
     this.visibility.unregister(t);
   }
-  /** Stops listening to the page lifecycle, so a dropped impression leaves nothing behind. */
+  /**
+   * Has the segments closed while the ad is scrolled away, like they are while the page is hidden.
+   *
+   * One source serves the whole impression, so the first call creates it and the following ones keep
+   * it: every script can ask without knowing whether another already did.
+   */
+  watchViewability(t) {
+    this.viewability === null && (this.viewability = t(), this.viewability.watch((e) => this.visibility.setViewable(e)));
+  }
+  /** Stops listening to the page lifecycle and the viewability, so a dropped impression leaves nothing behind. */
   release() {
-    this.visibility.stop();
+    this.visibility.stop(), this.viewability?.stop(), this.viewability = null;
   }
   /**
    * The track of one script, created on first use.
@@ -974,7 +1230,7 @@ const h = class h {
     const s = this.tracks.get(t);
     if (s) {
       if (!(s instanceof i))
-        throw new K(
+        throw new Q(
           `"${t}" is already tracked as a ${s.constructor.name}, not a ${i.name}. Every instance of one script must pick the same specialisation.`
         );
       return s;
@@ -990,11 +1246,11 @@ const h = class h {
    * cannot move under data already sent.
    */
   markStart() {
-    return this.emitted.size > 0 || this.states.size > 0 ? (this.log.debug("Impression start not moved: signals were already emitted"), !1) : (this.startedAt = h.now(), !0);
+    return this.emitted.size > 0 || this.states.size > 0 ? (this.log.debug("Impression start not moved: signals were already emitted"), !1) : (this.startedAt = c.now(), !0);
   }
   /** Milliseconds since the start of the impression. */
   elapsedMs() {
-    return Math.round(h.now() - this.startedAt);
+    return Math.round(c.now() - this.startedAt);
   }
   /**
    * Clears deduplication for one media player so a new DOM instance can re-emit quartiles and
@@ -1039,11 +1295,11 @@ const h = class h {
     }
   }
 };
-h.storageKey = "mbkImpression", h.windowStorageKey = "__mbkTrackStorage";
-let O = h;
-class V {
+c.storageKey = "mbkImpression", c.windowStorageKey = "__mbkTrackStorage";
+let V = c;
+class O {
   constructor(t, e) {
-    this.impression = t, this.key = e, this.log = t.log.enter(`${this.constructor.name}(${e})`), this.legacyEvents = new z(this.log, e, []);
+    this.impression = t, this.key = e, this.log = t.log.enter(`${this.constructor.name}(${e})`), this.legacyEvents = new G(this.log, e, []);
   }
   /**
    * The track of that script, created on first use, completed with its dictionary.
@@ -1052,8 +1308,8 @@ class V {
    * object.
    */
   static shared(t, e) {
-    const i = O.shared(e);
-    return i.track(t.trackingKey, () => new V(i, t.trackingKey), V).declare(t.legacyEventsMapping);
+    const i = V.shared(e);
+    return i.track(t.trackingKey, () => new O(i, t.trackingKey), O).declare(t.legacyEventsMapping);
   }
   /** Adds this script's Celtra event names. A later declaration wins for the same kind. */
   declare(t) {
@@ -1076,7 +1332,7 @@ class V {
   }
   /** A context of the kind this specialisation builds: what caused the signals, and where. */
   context(t) {
-    return new q(t);
+    return new K(t);
   }
   /** An occurrence: at most one per distinct value, for the whole impression. */
   once(t, e) {
@@ -1127,21 +1383,28 @@ class V {
     return e || this.log.debug(`No resolver for ${l.of(t)}, raw signal only`), e;
   }
 }
-class b extends V {
+class C extends O {
   /**
    * @throws when the same script is already tracked as a plain {@link MbkTrack}. See
    *   {@link MbkImpression.track}.
    */
   static shared(t, e) {
-    const i = O.shared({ log: I.enter("mbk"), ...e }), s = i.track(
+    const i = V.shared({ log: P.enter("mbk"), ...e }), s = i.track(
       t.trackingKey,
-      () => new b(i, t.trackingKey, e.initiator),
-      b
+      () => new C(i, t.trackingKey, e.initiator),
+      C
     );
     return s.contexts.useInitiator(e.initiator), s.declare(t.legacyEventsMapping);
   }
   constructor(t, e, i) {
-    super(t, e), this.contexts = new st(e, this.log, i), this.celtra = new N(this.log);
+    super(t, e), this.contexts = new nt(e, this.log, i), this.celtra = new N(this.log);
+  }
+  /**
+   * Flushes that segment when the page stops being observed **and** when the ad is scrolled away, which a
+   * Celtra creative learns from the viewability of its unit.
+   */
+  register(t) {
+    super.register(t), this.impression.watchViewability(() => new at(globalThis.unit ?? null, this.log));
   }
   /**
    * A Celtra context, carrying the `ActionContext` this cause's legacy events are fired with: the
@@ -1157,10 +1420,10 @@ class b extends V {
     this.impression.send(this.celtra, t, e), super.emitChannels(t, e);
   }
 }
-typeof window < "u" && (window.MbkCeltraTrack = b);
-class ct {
+typeof window < "u" && (window.MbkCeltraTrack = C);
+class ut {
   constructor(t, e, i, s, n, o) {
-    this.elementManager = t, this.options = e, this.setStatus = i, this.state = s, this.context = n, this.trackingKey = "video", this.mediaPlay = { verb: "play", role: "media" }, this.mediaPause = { verb: "pause", role: "media" }, this.mediaLegacy = { verb: "legacy", role: "media" }, this.legacyEventsMapping = [], this.log = o.enter("VideoEventHandlers"), this.track = b.shared(this, {
+    this.elementManager = t, this.options = e, this.setStatus = i, this.state = s, this.context = n, this.trackingKey = "video", this.mediaPlay = { verb: "play", role: "media" }, this.mediaPause = { verb: "pause", role: "media" }, this.mediaLegacy = { verb: "legacy", role: "media" }, this.legacyEventsMapping = [], this.log = o.enter("VideoEventHandlers"), this.track = C.shared(this, {
       initiator: this.elementManager.getScreenObject(this.options.video),
       impressionId: this.context.impressionId,
       endpoint: this.context.endpoint,
@@ -1224,7 +1487,7 @@ class ct {
     this.track.state({ ...t, name: this.options.video }, s);
   }
 }
-class ht {
+class pt {
   constructor(t, e, i, s) {
     this.elementManager = t, this.options = e, this.context = i, this.trackingKey = "video", this.mediaProgress = { verb: "progress", role: "media" }, this.quartileEventMap = {
       videoStart: "video_start",
@@ -1240,7 +1503,7 @@ class ht {
       videoMidpoint: 50,
       videoThirdQuartile: 75,
       videoComplete: 100
-    }, this.log = s.enter("VideoQuartileTracker"), this.quartileEvents = this.createQuartileEvents(), this.track = b.shared(this, {
+    }, this.log = s.enter("VideoQuartileTracker"), this.quartileEvents = this.createQuartileEvents(), this.track = C.shared(this, {
       initiator: this.elementManager.getScreenObject(this.options.video),
       impressionId: this.context.impressionId,
       endpoint: this.context.endpoint,
@@ -1309,7 +1572,7 @@ class ht {
     }), t;
   }
 }
-class lt {
+class ft {
   constructor(t, e, i, s, n) {
     this.options = t, this.onSceneEnd = e, this.controller = s, this.unit = n, this.log = i.enter("VideoInstructionScene");
   }
@@ -1346,7 +1609,7 @@ class lt {
     this.log.debug("Setting up instruction scene playback:", e), this.setupInstructionScenePlayback(e);
   }
 }
-class dt {
+class gt {
   constructor(t, e, i) {
     this.parentElement = t, this.options = i, this.currentTime = 0, this.isPaused = !1, this.interval = null, this.intervalValue = 0, this.duration = e, this.mode = i.mode;
     const s = this.resolveDimensions(i);
@@ -1475,7 +1738,7 @@ class dt {
     return this.isPaused;
   }
 }
-const ut = {
+const mt = {
   mode: "countdown",
   size: "normal",
   barColor: "#fff",
@@ -1486,10 +1749,10 @@ const ut = {
   right: "auto",
   width: "",
   height: ""
-}, R = (r) => r !== void 0 && r !== "auto", pt = (r) => {
-  const t = r ?? {}, e = { ...ut, ...t };
-  return R(t.bottom) && t.top === void 0 && (e.top = "auto"), R(t.right) && t.left === void 0 && (e.left = "auto"), e;
-}, gt = "#fff", ft = "drop-shadow(0px 2px 2px rgba(0,0,0,0.85))", mt = `
+}, H = (r) => r !== void 0 && r !== "auto", vt = (r) => {
+  const t = r ?? {}, e = { ...mt, ...t };
+  return H(t.bottom) && t.top === void 0 && (e.top = "auto"), H(t.right) && t.left === void 0 && (e.left = "auto"), e;
+}, wt = "#fff", bt = "drop-shadow(0px 2px 2px rgba(0,0,0,0.85))", yt = `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 75 75" width="28" height="28" aria-hidden="true" focusable="false">
   <path d="M39.389,13.769 L22.235,28.606 L6,28.606 L6,47.699 L21.989,47.699 L39.389,62.75 L39.389,13.769z"
         fill="currentColor" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>
@@ -1498,7 +1761,7 @@ const ut = {
            M61.6,14a38.8,38.8 0 0 1 0,48.6"
         fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
 </svg>
-`.trim(), vt = `
+`.trim(), Ct = `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 75 75" width="28" height="28" aria-hidden="true" focusable="false">
   <path d="m39,14-17,15H6V48H22l17,15z" fill="currentColor" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>
   <path d="m49,26 20,24m0-24-20,24" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
@@ -1513,17 +1776,17 @@ const ut = {
       userUnmuted: !1
     }, this.lastClickAt = 0, this.suppressNextPausePlayButton = !1, !t.ctx)
       throw new w("ActionContext not found");
-    v.instanceCount++, this.log = I.enter(this.scriptName).enter("VideoController#" + v.instanceCount), this.options = {
+    v.instanceCount++, this.log = P.enter(this.scriptName).enter("VideoController#" + v.instanceCount), this.options = {
       ...e,
       mbkCustomEvents: [...e.mbkCustomEvents],
       ...e.videoCountdown ? { videoCountdown: { autoSync: !0, ...e.videoCountdown } } : {}
-    }, this.log.debug("Options initialized:", this.options), this.context.screen.mbkVidController = this, this.elementManager = new Z(this.context, this.options, this.log), this.safeframeHandler = new et(this.log), this.viewportObserver = new tt(
+    }, this.log.debug("Options initialized:", this.options), this.context.screen.mbkVidController = this, this.elementManager = new _(this.context, this.options, this.log), this.safeframeHandler = new it(this.log), this.viewportObserver = new et(
       this.elementManager,
       this.options,
       (s) => this.handleViewportChange(s),
       this.log,
       this.context.screen
-    ), this.playbackController = new it(
+    ), this.playbackController = new st(
       this.context,
       this.elementManager,
       this.options,
@@ -1531,19 +1794,19 @@ const ut = {
       (s, n) => this.setStatus(s, n),
       this.log,
       this
-    ), this.eventHandlers = new ct(
+    ), this.eventHandlers = new ut(
       this.elementManager,
       this.options,
       (s, n) => this.setStatus(s, n),
       this.state,
       this.context,
       this.log
-    ), this.quartileTracker = new ht(
+    ), this.quartileTracker = new pt(
       this.elementManager,
       this.options,
       this.context,
       this.log
-    ), this.instructionScene = new lt(
+    ), this.instructionScene = new ft(
       this.options,
       () => {
         this.hasVideoPlayed || (this.hasVideoPlayed = !0, this.playIfAllowed());
@@ -1761,12 +2024,12 @@ const ut = {
     if (!d.hasBool(this.options, "soundControl"))
       return;
     const t = document.getElementById("btn-sound");
-    t && (this.soundDomHost && this.soundDomClickHandler && this.soundDomHost.removeEventListener("click", this.soundDomClickHandler), this.soundDomHost = t, t.style.cursor = "pointer", t.style.display = "flex", t.style.alignItems = "center", t.style.justifyContent = "center", t.style.userSelect = "none", t.style.setProperty("-webkit-user-select", "none"), t.style.color = gt, t.style.filter = ft, this.soundDomClickHandler = () => {
+    t && (this.soundDomHost && this.soundDomClickHandler && this.soundDomHost.removeEventListener("click", this.soundDomClickHandler), this.soundDomHost = t, t.style.cursor = "pointer", t.style.display = "flex", t.style.alignItems = "center", t.style.justifyContent = "center", t.style.userSelect = "none", t.style.setProperty("-webkit-user-select", "none"), t.style.color = wt, t.style.filter = bt, this.soundDomClickHandler = () => {
       this.toggleSound();
     }, t.addEventListener("click", this.soundDomClickHandler), this.syncSoundUi(this.isMuted()), this.log.debug("Mounted sound DOM UI on #btn-sound", { muted: this.celtraVideo.muted }));
   }
   updateSoundDomIcon(t) {
-    this.soundDomHost && (this.soundDomHost.innerHTML = t ? vt : mt);
+    this.soundDomHost && (this.soundDomHost.innerHTML = t ? Ct : yt);
   }
   /**
    * Aligns Celtra mute/unmute ScreenObjects and the DOM sound icon with the actual mute state.
@@ -1790,7 +2053,7 @@ const ut = {
         `Countdown component "${this.options.countdown}" not found; Check your Celtra component names.`
       );
     this.videoCountdown?.destroy(), this.videoCountdown = void 0;
-    const t = this.elementManager.countdown?.node, e = pt(
+    const t = this.elementManager.countdown?.node, e = vt(
       t ? {
         ...this.options.videoCountdown,
         ...v.RESET_COUNTDOWN_OPTIONS
@@ -1803,12 +2066,12 @@ const ut = {
     if (!n)
       throw new w("Countdown parent container not found");
     const o = Math.round(i.getDuration()) * 1e3;
-    this.videoCountdown = new dt(n, o, e), this.videoCountdown.show();
+    this.videoCountdown = new gt(n, o, e), this.videoCountdown.show();
   }
   rebindDom(t = {}) {
     this.hasVideoPlayed = !1, this.hasVideoCompleted = !1, this.quartileTracker.resetTrackingSession(), this.viewportObserver.disconnect(), this.viewportObserver.setupViewportObserver();
     const e = this.celtraVideo.getNode();
-    f.expectIntoWhenAppeared(this.context.screen, e).then((i) => {
+    g.expectIntoWhenAppeared(this.context.screen, e).then((i) => {
       this._videoElement = i, this.quartileTracker.setupQuartileListeners(), this.listenEventsFrom(i), this.mountSoundDomUI(), this.syncSoundUi(this.isMuted()), this.options.countdownActive && this.initializeCountdown(), t.scriptedPause && (!this.hasInstructionScene() || this.options.scriptedPlay) && this.scriptedPause();
     }).catch((i) => {
       this.log.error(i);
@@ -1838,8 +2101,8 @@ v.instanceCount = 0, v.USER_CLICK_WINDOW_MS = 700, v.RESET_COUNTDOWN_OPTIONS = {
   bottom: "auto",
   right: "auto"
 };
-let $ = v;
-class wt {
+let j = v;
+class xt {
   constructor(t) {
     this.options = t, this.creative = this.resolveCreative(t.creative), this.screen = this.resolveScreen(t.screen), this.unit = this.resolveUnit(t.unit), this.ctx = this.resolveCtx(t.ctx);
   }
@@ -1855,7 +2118,7 @@ class wt {
   resolveCreative(t) {
     const e = t ?? this.readGlobal("creative");
     if (!e)
-      throw new k('Celtra context: "creative" not found');
+      throw new I('Celtra context: "creative" not found');
     return e;
   }
   resolveScreen(t) {
@@ -1869,12 +2132,12 @@ class wt {
     const e = this.readGlobal("screen");
     if (this.isCeltraScreen(e))
       return e;
-    throw new k('Celtra context: "screen" not found');
+    throw new I('Celtra context: "screen" not found');
   }
   resolveUnit(t) {
     const e = t ?? this.creative.getUnit?.() ?? this.screen.getUnit?.() ?? this.readGlobal("unit");
     if (!e)
-      throw new k('Celtra context: "unit" not found');
+      throw new I('Celtra context: "unit" not found');
     return e;
   }
   resolveCtx(t) {
@@ -1905,17 +2168,17 @@ class wt {
     return globalThis[t];
   }
 }
-const x = class x {
+const S = class S {
   init(t) {
-    const e = I.enter(this.name);
+    const e = P.enter(this.name);
     try {
-      const i = new wt(t);
-      I.configure({ errorEndpoint: i.errorEndpoint, impressionId: i.impressionId });
-      const s = this.registryKey(i), n = x.registry.get(s);
+      const i = new xt(t);
+      P.configure({ errorEndpoint: i.errorEndpoint, impressionId: i.impressionId });
+      const s = this.registryKey(i), n = S.registry.get(s);
       if (n)
         return e.debug("already initialized"), n;
       const o = d.deepMerge(this.defaultConfig, t), a = this.create(i, o);
-      return x.registry.set(s, a), a.start(), a;
+      return S.registry.set(s, a), a.start(), a;
     } catch (i) {
       e.error(i);
     }
@@ -1925,20 +2188,20 @@ const x = class x {
     return t.unit ?? t.screen;
   }
 };
-x.registry = /* @__PURE__ */ new WeakMap();
-let U = x;
-class yt extends U {
+S.registry = /* @__PURE__ */ new WeakMap();
+let $ = S;
+class St extends $ {
   constructor() {
-    super(...arguments), this.name = "Video", this.defaultConfig = Q;
+    super(...arguments), this.name = "Video", this.defaultConfig = X;
   }
   registryKey(t) {
     return t.screen;
   }
   create(t, e) {
-    return new $(t, e, this.name);
+    return new j(t, e, this.name);
   }
 }
-const bt = (r) => new yt().init(r);
+const Et = (r) => new St().init(r);
 export {
-  bt as setup
+  Et as setup
 };
