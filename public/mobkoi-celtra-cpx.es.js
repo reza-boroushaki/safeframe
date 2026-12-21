@@ -1,5 +1,5 @@
 /*! Copyright Mobkoi 2026 (v5.5.1) */
-const j = {
+const D = {
   events: [
     { value: 1, label: "cpx-0s" },
     { value: 1e3, label: "cpx-1s" },
@@ -13,7 +13,7 @@ const j = {
     large: 0.3
   }
 };
-class y {
+class C {
   static getTopAncestor() {
     try {
       const e = document.location.ancestorOrigins;
@@ -36,7 +36,7 @@ class y {
     }), e;
   }
 }
-class R {
+class N {
   static contextExists() {
     if (typeof window > "u")
       return !1;
@@ -48,7 +48,7 @@ class R {
     }
   }
 }
-class $ {
+class F {
   constructor(e) {
     this.log = e.enter("SafeFrameUtil");
   }
@@ -87,7 +87,17 @@ class $ {
     }
   }
 }
-class b {
+class S extends Error {
+  constructor(e, t = void 0) {
+    super(e), this.name = new.target.name, this.cause = typeof t == "string" ? new S(t, void 0) : t;
+  }
+  toString() {
+    return super.toString() + (this.cause ? `
+	because of:
+` + this.cause.toString() : "");
+  }
+}
+class w {
   constructor(e) {
     this.name = e;
   }
@@ -108,28 +118,42 @@ class b {
     console.error(this.prefix, ...e);
   }
   enter(e) {
-    return this.add(new b(e));
+    return this.add(new w(e));
   }
   add(e) {
     return e.parent = this, e;
   }
 }
-const L = new b("MOBKOI");
-class x extends Error {
-  constructor(e, t = void 0) {
-    super(e), this.name = new.target.name, this.cause = typeof t == "string" ? new x(t, void 0) : t;
+const j = new w("MOBKOI");
+class H {
+  constructor(e, t) {
+    this.currentWindow = e, this.log = t;
   }
-  toString() {
-    return super.toString() + (this.cause ? `
-	because of:
-` + this.cause.toString() : "");
+  /** Sends with `navigator.sendBeacon`, or an image request when the beacon is unavailable, refused or throws. */
+  sendBeacon(e) {
+    try {
+      if (this.currentWindow.navigator?.sendBeacon?.(e))
+        return !0;
+    } catch (t) {
+      this.log.debug("sendBeacon failed, falling back to an image", t);
+    }
+    return this.sendBeaconImage(e);
+  }
+  sendBeaconImage(e) {
+    try {
+      const t = this.currentWindow.Image;
+      return t ? (new t().src = e, !0) : !1;
+    } catch (t) {
+      return this.log.debug("Image request failed", t), !1;
+    }
   }
 }
-function D() {
+const z = new H(globalThis, j.enter("HttpUtil"));
+function K() {
   const r = /* @__PURE__ */ new Date();
   return `${r.getDate()}/${r.getMonth() + 1}/${r.getFullYear()}`;
 }
-class B {
+class G {
   /**
    * Creates a new failure data collector.
    * 
@@ -139,7 +163,7 @@ class B {
    * @param parentLog - Parent logger for scoped logging
    */
   constructor(e) {
-    this.logger = e.enter("FailureData"), this.safeFrameUtil = new $(this.logger);
+    this.logger = e.enter("FailureData"), this.safeFrameUtil = new F(this.logger);
     const t = creative.runtimeParams, i = creative.sdk;
     this.data = {
       celtraIds: {
@@ -158,21 +182,21 @@ class B {
         timestamp: t.clientTimestamp,
         timestampOffset: t.clientTimeZoneOffsetInMinutes,
         unixStamp: Date.now(),
-        unixDate: D()
+        unixDate: K()
       },
       env: {
         celAmpDetected: i.ampDetected,
         celSfDetected: i.safeFrameDetected,
         celAdapter: i.constructor.name,
-        ampContextExists: R.contextExists(),
+        ampContextExists: N.contextExists(),
         sfApiExists: this.safeFrameUtil.apiExists(),
         sf_CfgExists: this.safeFrameUtil.configExists()
       },
       location: {
-        topAncestor: y.getTopAncestor(),
+        topAncestor: C.getTopAncestor(),
         winHref: globalThis.window !== void 0 && globalThis.location?.href || "unknown",
-        referrer: y.getReferrer(),
-        ancestors: y.getAncestors()
+        referrer: C.getReferrer(),
+        ancestors: C.getAncestors()
       }
     };
   }
@@ -186,37 +210,79 @@ class B {
     this.logger.debug(this.data);
   }
 }
-class V {
+const f = class f extends w {
+  constructor(e, t) {
+    super(e), this.options = t;
+  }
+  get endpoint() {
+    return this.options.errorEndpoint ?? f.defaultEndpoint;
+  }
+  /** Completes where errors are reported. Undefined values keep the current ones. */
+  configure(e) {
+    this.options.errorEndpoint = e.errorEndpoint ?? this.options.errorEndpoint, this.options.impressionId = e.impressionId ?? this.options.impressionId;
+  }
+  error(...e) {
+    super.error(...e), this.report(e);
+  }
+  enter(e) {
+    return this.add(new f(e, this.options));
+  }
+  report(e) {
+    try {
+      const t = e.find((s) => s instanceof Error), i = new URLSearchParams({
+        level: "error",
+        impression_id: this.options.impressionId ?? "",
+        domain: globalThis.location?.hostname ?? "",
+        url: globalThis.location?.href ?? "",
+        message: [this.prefix, ...e.filter((s) => s !== t).map(String)].join(" "),
+        error: t?.toString() ?? "",
+        detail: t?.stack ?? "",
+        env: globalThis.navigator?.userAgent ?? ""
+      });
+      z.sendBeacon(`${this.endpoint}/log?${i}`);
+    } catch (t) {
+      this.debug("Could not report the error", t);
+    }
+  }
+};
+f.defaultEndpoint = "https://client-err.mobkoi.com";
+let E = f;
+const L = new E("Celtra", { errorEndpoint: void 0, impressionId: void 0 });
+j.add(L);
+const b = L;
+class M {
   constructor(e) {
     this.scope = e.scope, this.userInitiated = e.userInitiated;
   }
 }
-class F extends V {
+class k extends M {
   constructor(e, t) {
-    super(e), this.actionContext = t;
+    super(e), this.actionContext = t, this.fireLegacyEvent = e.fireLegacyEvent;
   }
 }
-class I {
+class P {
   constructor(e) {
     this.name = "celtra", this.log = e.enter("MbkCeltraChannel");
   }
   static actionContextOf(e) {
-    return e instanceof F ? e.actionContext : void 0;
+    return e instanceof k ? e.actionContext : void 0;
   }
   emit(e, t) {
     if (!e.legacyEvent)
       return !1;
+    if (t instanceof k && !t.fireLegacyEvent)
+      return this.log.debug("Celtra reports", e.legacyEvent, "itself, not fired"), !1;
     const i = typeof Creative < "u" ? Creative : void 0;
     if (typeof i?.trackCustomEventAction != "function")
       return this.log.debug("Creative API unavailable, no Celtra event for", e.legacyEvent), !1;
-    const s = I.actionContextOf(t);
+    const s = P.actionContextOf(t);
     if (!s)
       return this.log.warn("No ActionContext on the cause of", e.legacyEvent), !1;
     const n = e.legacyEvent;
     return i.trackCustomEventAction(s, { name: n }, () => this.log.debug("Celtra event accepted:", n)), !0;
   }
 }
-class N {
+class W {
   constructor(e, t, i) {
     this.key = e, this.initiator = i, this.log = t.enter(`MbkCeltraContexts(${e})`);
   }
@@ -251,7 +317,7 @@ class N {
     return t.mbkCtx ?? t.ctx;
   }
 }
-class c {
+class h {
   /** Dictionary key of a kind, by value: `"view:panel"`. */
   static of(e) {
     return `${e.verb}:${e.role}`;
@@ -269,9 +335,9 @@ class c {
    */
   static signature(e) {
     return [
-      c.of(e),
-      c.instance(e),
-      c.path(e.scope),
+      h.of(e),
+      h.instance(e),
+      h.path(e.scope),
       e.percent,
       e.from,
       e.to,
@@ -288,7 +354,7 @@ class c {
    * by a `pause` is one subject changing rather than two things happening.
    */
   static subject(e) {
-    return [e.role, c.instance(e), c.path(e.scope)].join("|");
+    return [e.role, h.instance(e), h.path(e.scope)].join("|");
   }
   /** `"2"`, `"vidPlayer1"`, or `""` for a singleton such as the unit. */
   static instance(e) {
@@ -298,7 +364,7 @@ class c {
   static path(e) {
     const t = [];
     for (let i = e; i; i = i.scope) {
-      const s = c.instance(i);
+      const s = h.instance(i);
       t.unshift(s ? `${i.role}:${s}` : i.role);
     }
     return t.join(">");
@@ -306,9 +372,9 @@ class c {
 }
 class a {
   /** Query parameters for one signal. Undefined values are omitted rather than sent empty. */
-  static of(e, t) {
-    const i = { k: e.verb, vs1: e.role };
-    return a.set(i, "vs2", e.legacyEvent), a.set(i, "vs3", e.name), a.set(i, "vs4", c.path(e.scope) || void 0), a.set(i, "vs5", e.mode), a.set(i, "vi1", e.index), a.set(i, "vi2", e.ms), a.set(i, "vi3", e.from), a.set(i, "vi4", e.to), a.set(i, "vi5", e.completed === void 0 ? void 0 : Number(e.completed)), a.set(i, "vf1", e.percent), a.set(i, "vf2", e.modeMs), a.set(i, "iid", t), i;
+  static of(e, t, i) {
+    const s = { k: e.verb, vs1: e.role };
+    return a.set(s, "vs2", e.legacyEvent), a.set(s, "vs3", e.name), a.set(s, "vs4", h.path(e.scope) || void 0), a.set(s, "vs5", e.mode), a.set(s, "vi1", e.index), a.set(s, "vi2", e.ms), a.set(s, "vi3", e.from), a.set(s, "vi4", e.to), a.set(s, "vi5", e.completed === void 0 ? void 0 : Number(e.completed)), a.set(s, "vi6", Number(t.userInitiated)), a.set(s, "vf1", e.percent), a.set(s, "vf2", e.modeMs), a.set(s, "iid", i), s;
   }
   static toQueryString(e) {
     return Object.keys(e).map((t) => `${encodeURIComponent(t)}=${encodeURIComponent(String(e[t]))}`).join("&");
@@ -319,9 +385,9 @@ class a {
    * A `{{event}}` placeholder is substituted with the resolved Celtra event name, on the model of
    * the existing `externalVideoTrackerURI`, so an endpoint already shaped that way keeps working.
    */
-  static url(e, t, i) {
-    const s = e.includes("{{event}}") ? e.replace("{{event}}", encodeURIComponent(t.legacyEvent ?? t.verb)) : e, n = s.includes("?") ? "&" : "?";
-    return `${s}${n}${a.toQueryString(a.of(t, i))}`;
+  static url(e, t, i, s) {
+    const n = e.includes("{{event}}") ? e.replace("{{event}}", encodeURIComponent(t.legacyEvent ?? t.verb)) : e, o = n.includes("?") ? "&" : "?";
+    return `${n}${o}${a.toQueryString(a.of(t, i, s))}`;
   }
   static set(e, t, i) {
     i != null && i !== "" && (e[t] = i);
@@ -363,32 +429,32 @@ const l = class l {
 l.endpointParam = "externalSignalTrackerURI", l.impressionIdParam = "externalSessionId", l.errorEndpointParam = "externalClientErrorURI", l.defaults = {
   endpoint: "https://events.mobkoi.com/engagement",
   pixelFallback: !0,
-  log: () => new b("mbk")
+  log: () => new w("mbk")
 };
-let f = l;
-class H {
+let g = l;
+class q {
   constructor(e, t) {
     this.config = e, this.name = "beacon", this.log = t.enter("MbkBeaconChannel");
   }
-  emit(e) {
-    const t = this.config.endpoint;
-    if (!t)
-      return this.log.debug(`No ${f.endpointParam}, raw signal not sent`), !1;
-    const i = globalThis.navigator?.sendBeacon;
-    if (typeof i != "function")
+  emit(e, t) {
+    const i = this.config.endpoint;
+    if (!i)
+      return this.log.debug(`No ${g.endpointParam}, raw signal not sent`), !1;
+    const s = globalThis.navigator?.sendBeacon;
+    if (typeof s != "function")
       return this.log.debug("sendBeacon unavailable"), !1;
-    const s = a.url(t, e, this.config.impressionId), n = i.call(globalThis.navigator, s);
-    return this.log.debug(n ? "queued" : "refused", s), n;
+    const n = a.url(i, e, t, this.config.impressionId), o = s.call(globalThis.navigator, n);
+    return this.log.debug(o ? "queued" : "refused", n), o;
   }
 }
-const E = class E {
+const $ = class $ {
 };
-E.mapping = [
+$.mapping = [
   { kind: { verb: "click", role: "cta" }, legacyEvent: () => "clickSite" },
   { kind: { verb: "click", role: "unit" }, legacyEvent: () => "clickSite" }
 ];
-let C = E;
-class O {
+let T = $;
+class R {
   constructor(e, t, i) {
     this.key = t, this.resolvers = /* @__PURE__ */ new Map(), this.log = e.enter(`MbkLegacyEvents(${t})`), this.declare(i);
   }
@@ -399,55 +465,55 @@ class O {
         this.log.warn("Ignoring malformed legacy mapping", t);
         continue;
       }
-      this.resolvers.set(c.of(t.kind), t.legacyEvent);
+      this.resolvers.set(h.of(t.kind), t.legacyEvent);
     }
     return this;
   }
   has(e) {
-    return this.resolvers.has(c.of(e));
+    return this.resolvers.has(h.of(e));
   }
   /**
    * @returns the Celtra event name for this signal, or `undefined` when no resolver is registered
    *   for its kind or when the registered one threw.
    */
   resolve(e) {
-    const t = this.resolvers.get(c.of(e));
+    const t = this.resolvers.get(h.of(e));
     if (t)
       try {
         const { legacyEvent: i, ...s } = e, n = t(s);
         if (typeof n != "string" || !n) {
-          this.log.warn(`Resolver for ${c.of(e)} produced no name`, n);
+          this.log.warn(`Resolver for ${h.of(e)} produced no name`, n);
           return;
         }
         return n;
       } catch (i) {
-        this.log.warn(`Resolver for ${c.of(e)} failed, no Celtra event emitted`, i);
+        this.log.warn(`Resolver for ${h.of(e)} failed, no Celtra event emitted`, i);
         return;
       }
   }
 }
-class z {
+class X {
   constructor(e, t) {
     this.config = e, this.name = "pixel", this.pending = /* @__PURE__ */ new Set(), this.log = t.enter("MbkPixelChannel");
   }
-  emit(e) {
-    const t = this.config.endpoint;
-    if (!t)
+  emit(e, t) {
+    const i = this.config.endpoint;
+    if (!i)
       return !1;
     if (typeof Image != "function")
       return this.log.debug("Image unavailable"), !1;
-    const i = a.url(t, e, this.config.impressionId), s = new Image();
-    this.pending.add(s);
-    const n = () => this.pending.delete(s);
-    return s.onload = n, s.onerror = n, s.src = i, this.log.debug("sent", i), !0;
+    const s = a.url(i, e, t, this.config.impressionId), n = new Image();
+    this.pending.add(n);
+    const o = () => this.pending.delete(n);
+    return n.onload = o, n.onerror = o, n.src = s, this.log.debug("sent", s), !0;
   }
 }
-class K {
+class Q {
   constructor(e, t) {
     this.config = e, this.log = t.enter("MbkTrackErrorReporter");
   }
   report(e, t, i) {
-    this.log.warn(`Channel "${e}" failed for ${c.of(t)}`, i);
+    this.log.warn(`Channel "${e}" failed for ${h.of(t)}`, i);
     const s = this.config.errorEndpoint;
     if (s)
       try {
@@ -455,8 +521,8 @@ class K {
           `error=${encodeURIComponent(`mbkTrack:${e}`)}`,
           `reason=${encodeURIComponent(String(i?.message ?? i))}`,
           `k=${encodeURIComponent(t.verb)}`
-        ], h = this.config.impressionId;
-        h && n.push(`iid=${encodeURIComponent(h)}`);
+        ], o = this.config.impressionId;
+        o && n.push(`iid=${encodeURIComponent(o)}`);
         const d = `${s}${s.includes("?") ? "&" : "?"}${n.join("&")}`;
         globalThis.navigator?.sendBeacon?.(d);
       } catch (n) {
@@ -464,9 +530,9 @@ class K {
       }
   }
 }
-class M extends x {
+class B extends S {
 }
-class G {
+class Z {
   constructor(e, t, i) {
     this.impression = e, this.document = t, this.flushables = /* @__PURE__ */ new Set(), this.flushed = /* @__PURE__ */ new Set(), this.hidden = !1, this.started = !1, this.onVisibilityChange = () => {
       this.document.visibilityState === "hidden" ? this.hide("visibilitychange") : this.show("visibilitychange");
@@ -529,26 +595,26 @@ class G {
     try {
       e[t](i);
     } catch (s) {
-      this.log.error(new M(`Segment ${t} hook failed at ${i}ms`, s));
+      this.log.error(new B(`Segment ${t} hook failed at ${i}ms`, s));
     }
   }
 }
-const o = class o {
+const c = class c {
   constructor(e) {
-    this.tracks = /* @__PURE__ */ new Map(), this.emitted = /* @__PURE__ */ new Set(), this.states = /* @__PURE__ */ new Map(), this.config = new f(e), this.log = this.config.log.enter("MbkImpression"), this.startedAt = o.now(), this.beacon = new H(this.config, this.log), this.pixel = new z(this.config, this.log), this.reporter = new K(this.config, this.log), this.coreLegacyEvents = new O(this.log, "core", C.mapping), this.visibility = new G(this, globalThis.document, this.log);
+    this.tracks = /* @__PURE__ */ new Map(), this.emitted = /* @__PURE__ */ new Set(), this.states = /* @__PURE__ */ new Map(), this.config = new g(e), this.log = this.config.log.enter("MbkImpression"), this.startedAt = c.now(), this.beacon = new q(this.config, this.log), this.pixel = new X(this.config, this.log), this.reporter = new Q(this.config, this.log), this.coreLegacyEvents = new R(this.log, "core", T.mapping), this.visibility = new Z(this, globalThis.document, this.log);
   }
   /** The one impression of this creative, created on first use. */
   static shared(e) {
-    const t = o.storage(), i = t[o.storageKey];
+    const t = c.storage(), i = t[c.storageKey];
     if (i)
       return i.configure(e), i;
-    const s = new o(e);
-    return t[o.storageKey] = s, s;
+    const s = new c(e);
+    return t[c.storageKey] = s, s;
   }
   /** Releases and drops it. For tests, and for a creative that reloads its scripts. */
   static reset() {
-    const e = o.storage();
-    e[o.storageKey]?.release(), delete e[o.storageKey];
+    const e = c.storage();
+    e[c.storageKey]?.release(), delete e[c.storageKey];
   }
   /**
    * Stash on `unit` when available, else on the window, following the precedent set by
@@ -556,7 +622,7 @@ const o = class o {
    */
   static storage() {
     const e = globalThis;
-    return e.unit ? e.unit : (e[o.windowStorageKey] || (e[o.windowStorageKey] = {}), e[o.windowStorageKey]);
+    return e.unit ? e.unit : (e[c.windowStorageKey] || (e[c.windowStorageKey] = {}), e[c.windowStorageKey]);
   }
   static now() {
     const e = globalThis.performance;
@@ -591,7 +657,7 @@ const o = class o {
     const s = this.tracks.get(e);
     if (s) {
       if (!(s instanceof i))
-        throw new M(
+        throw new B(
           `"${e}" is already tracked as a ${s.constructor.name}, not a ${i.name}. Every instance of one script must pick the same specialisation.`
         );
       return s;
@@ -607,11 +673,11 @@ const o = class o {
    * cannot move under data already sent.
    */
   markStart() {
-    return this.emitted.size > 0 || this.states.size > 0 ? (this.log.debug("Impression start not moved: signals were already emitted"), !1) : (this.startedAt = o.now(), !0);
+    return this.emitted.size > 0 || this.states.size > 0 ? (this.log.debug("Impression start not moved: signals were already emitted"), !1) : (this.startedAt = c.now(), !0);
   }
   /** Milliseconds since the start of the impression. */
   elapsedMs() {
-    return Math.round(o.now() - this.startedAt);
+    return Math.round(c.now() - this.startedAt);
   }
   /**
    * Clears deduplication for one media player so a new DOM instance can re-emit quartiles and
@@ -631,14 +697,14 @@ const o = class o {
    * where the flag was pushed inside the asynchronous tracking callback so two calls could both pass.
    */
   admits(e, t) {
-    const i = c.signature(e);
+    const i = h.signature(e);
     switch (t) {
       case "repeated":
         return !0;
       case "once":
         return this.emitted.has(i) ? (this.log.debug("Already emitted, skipping", i), !1) : (this.emitted.add(i), !0);
       case "state": {
-        const s = c.subject(e);
+        const s = h.subject(e);
         return this.states.get(s) === i ? (this.log.debug("Unchanged, skipping", i), !1) : (this.states.set(s, i), !0);
       }
     }
@@ -656,11 +722,11 @@ const o = class o {
     }
   }
 };
-o.storageKey = "mbkImpression", o.windowStorageKey = "__mbkTrackStorage";
-let m = o;
-class v {
+c.storageKey = "mbkImpression", c.windowStorageKey = "__mbkTrackStorage";
+let y = c;
+class x {
   constructor(e, t) {
-    this.impression = e, this.key = t, this.log = e.log.enter(`${this.constructor.name}(${t})`), this.legacyEvents = new O(this.log, t, []);
+    this.impression = e, this.key = t, this.log = e.log.enter(`${this.constructor.name}(${t})`), this.legacyEvents = new R(this.log, t, []);
   }
   /**
    * The track of that script, created on first use, completed with its dictionary.
@@ -669,8 +735,8 @@ class v {
    * object.
    */
   static shared(e, t) {
-    const i = m.shared(t);
-    return i.track(e.trackingKey, () => new v(i, e.trackingKey), v).declare(e.legacyEventsMapping);
+    const i = y.shared(t);
+    return i.track(e.trackingKey, () => new x(i, e.trackingKey), x).declare(e.legacyEventsMapping);
   }
   /** Adds this script's Celtra event names. A later declaration wins for the same kind. */
   declare(e) {
@@ -693,7 +759,7 @@ class v {
   }
   /** A context of the kind this specialisation builds: what caused the signals, and where. */
   context(e) {
-    return new V(e);
+    return new M(e);
   }
   /** An occurrence: at most one per distinct value, for the whole impression. */
   once(e, t) {
@@ -741,24 +807,24 @@ class v {
       return;
     }
     const t = this.legacyEvents.resolve(e) ?? this.impression.coreLegacyEvents.resolve(e);
-    return t || this.log.debug(`No resolver for ${c.of(e)}, raw signal only`), t;
+    return t || this.log.debug(`No resolver for ${h.of(e)}, raw signal only`), t;
   }
 }
-class w extends v {
+class m extends x {
   /**
    * @throws when the same script is already tracked as a plain {@link MbkTrack}. See
    *   {@link MbkImpression.track}.
    */
   static shared(e, t) {
-    const i = m.shared(t), s = i.track(
+    const i = y.shared({ log: b.enter("mbk"), ...t }), s = i.track(
       e.trackingKey,
-      () => new w(i, e.trackingKey, t.initiator),
-      w
+      () => new m(i, e.trackingKey, t.initiator),
+      m
     );
     return s.contexts.useInitiator(t.initiator), s.declare(e.legacyEventsMapping);
   }
   constructor(e, t, i) {
-    super(e, t), this.contexts = new N(t, this.log, i), this.celtra = new I(this.log);
+    super(e, t), this.contexts = new W(t, this.log, i), this.celtra = new P(this.log);
   }
   /**
    * A Celtra context, carrying the `ActionContext` this cause's legacy events are fired with: the
@@ -767,16 +833,17 @@ class w extends v {
    */
   context(e) {
     const t = e.actionContext ?? this.contexts.forCause(e.userInitiated);
-    return new F(e, t);
+    return new k(e, t);
   }
   /** The legacy event first, unchanged, then the raw channels. */
   emitChannels(e, t) {
     this.impression.send(this.celtra, e, t), super.emitChannels(e, t);
   }
 }
-class q {
-  constructor(e, t) {
-    this.context = e, this.trackingKey = "cpx", this.unitLegacy = { verb: "legacy", role: "unit" }, this.unitView = { verb: "view", role: "unit" }, this.legacyEventsMapping = [], this.log = t.enter("CpxTracking"), this.track = w.shared(this, {
+typeof window < "u" && (window.MbkCeltraTrack = m);
+class Y {
+  constructor(e) {
+    this.context = e, this.trackingKey = "cpx", this.unitLegacy = { verb: "legacy", role: "unit" }, this.unitView = { verb: "view", role: "unit" }, this.legacyEventsMapping = [], this.track = m.shared(this, {
       impressionId: this.context.impressionId,
       endpoint: this.context.endpoint,
       errorEndpoint: this.context.errorEndpoint
@@ -826,7 +893,8 @@ class q {
     return this.track.context({
       scope: void 0,
       userInitiated: !1,
-      actionContext: e
+      actionContext: e,
+      fireLegacyEvent: !0
     });
   }
 }
@@ -834,9 +902,9 @@ const u = class u {
   static deepMerge(e, t) {
     const i = { ...e };
     for (const s of Object.keys(t)) {
-      const n = t[s], h = e[s];
-      n !== void 0 && (u.isPlainObject(h) && u.isPlainObject(n) ? i[s] = u.deepMerge(
-        h,
+      const n = t[s], o = e[s];
+      n !== void 0 && (u.isPlainObject(o) && u.isPlainObject(n) ? i[s] = u.deepMerge(
+        o,
         n
       ) : i[s] = n);
     }
@@ -868,15 +936,29 @@ const u = class u {
   static isPlainObject(e) {
     return typeof e == "object" && e !== null && !Array.isArray(e) && Object.getPrototypeOf(e) === Object.prototype;
   }
+  /** True when `key` is an own property of `object` (not inherited). */
+  static hasOwn(e, t) {
+    return Object.prototype.hasOwnProperty.call(e, t);
+  }
+  /**
+   * Own-property boolean read. Missing key → `null`.
+   * String `"true"` / `"false"` (Celtra params) are coerced; other strings are false.
+   */
+  static hasBool(e, t) {
+    if (!u.hasOwn(e, t))
+      return null;
+    const i = e[t];
+    return typeof i == "string" ? i === "true" : i;
+  }
   static forbiddenPathSegment(e) {
     return e === "__proto__" || e === "prototype" || e === "constructor";
   }
 };
 u.missing = /* @__PURE__ */ Symbol("missing");
-let p = u;
-class W {
+let v = u;
+class J {
   constructor(e, t, i, s, n) {
-    this.evs = t, this.exposure = s, this.segments = [], this.canRun = !0, this.hasInit = !1, this.timerId = null, this.runningSince = null, this.segmentSince = null, this.suspended = !1, this.log = i.enter("MbkTimeStateTracker"), this.config = p.deepMerge(
+    this.evs = t, this.exposure = s, this.segments = [], this.canRun = !0, this.hasInit = !1, this.timerId = null, this.runningSince = null, this.segmentSince = null, this.suspended = !1, this.log = i.enter("MbkTimeStateTracker"), this.config = v.deepMerge(
       { countingMode: "cumulative" },
       e
     ), this.cache = {
@@ -959,7 +1041,7 @@ class W {
     this.cache.currentPeriodTime += Math.max(e, 0);
   }
   resumeActive() {
-    !this.hasInit || !this.canRun || this.cache.currentSegment == null || this.suspended || this.runningSince == null && (this.runningSince = this.now(), this.segmentSince = this.runningSince, this.scheduleDeadline());
+    !this.hasInit || !this.canRun || this.segments.length === 0 || this.suspended || this.segmentSince == null && (this.segmentSince = this.now(), this.cache.currentSegment != null && (this.runningSince = this.segmentSince, this.scheduleDeadline()));
   }
   scheduleDeadline() {
     if (this.clearTimer(), !this.canRun || this.cache.currentSegment == null || !this.cache.state || this.runningSince == null)
@@ -992,10 +1074,10 @@ class W {
         lastState: this.cache.lastState
       }), this.exposure.emitThreshold(e.label, t), this.cache.currentPeriodTime = Math.max(this.cache.currentPeriodTime - e.duration, 0), this.cache.sumOfPassedSegments += e.duration, this.cache.currentSegmentIndex++, this.cache.currentSegment = this.segments[this.cache.currentSegmentIndex] ?? null;
     }
-    this.cache.currentSegment == null && (this.canRun = !1, this.clearTimer(), this.runningSince = null, this.segmentSince = null, this.exposure.unregister(this), this.onComplete && typeof this.onComplete == "function" && this.onComplete());
+    this.cache.currentSegment == null && (this.clearTimer(), this.runningSince = null, this.onComplete && typeof this.onComplete == "function" && this.onComplete());
   }
 }
-class X {
+class _ {
   static lerp(e, t, i) {
     return e + (t - e) * i;
   }
@@ -1006,17 +1088,17 @@ class X {
     return Math.min(Math.max(i, e), t);
   }
 }
-const P = {
+const U = {
   fps: 10,
   threshold: { standard: 0.5, large: 0.3 }
 };
-class Q {
+class ee {
   constructor(e, t, i) {
-    this.mode = null, this.threshold = null, this.state = null, this.previousState = !1, this.active = !1, this.config = P, this.hasInit = !1;
-    const s = i === void 0, n = s ? {} : e, h = s ? e : t, d = s ? t : i;
-    this.log = d.enter("MbkIsViewable"), this.safeFrameUtil = new $(this.log), this.config = p.deepMerge(P, n), this.callbacks = Array.isArray(h) ? h : [h], this.calculateThreshold = this.calculateThreshold.bind(this), this.init = this.init.bind(this), this.read = this.read.bind(this), this.threshold = this.calculateThreshold();
-    const T = this.resolveUnit(), A = T?.currentVariant ?? T;
-    A?.on && A.on("resize", () => {
+    this.mode = null, this.threshold = null, this.state = null, this.previousState = !1, this.active = !1, this.config = U, this.hasInit = !1;
+    const s = i === void 0, n = s ? {} : e, o = s ? e : t, d = s ? t : i;
+    this.log = d.enter("MbkIsViewable"), this.safeFrameUtil = new F(this.log), this.config = v.deepMerge(U, n), this.callbacks = Array.isArray(o) ? o : [o], this.calculateThreshold = this.calculateThreshold.bind(this), this.init = this.init.bind(this), this.read = this.read.bind(this), this.threshold = this.calculateThreshold();
+    const O = this.resolveUnit(), V = O?.currentVariant ?? O;
+    V?.on && V.on("resize", () => {
       this.threshold = this.calculateThreshold();
     });
   }
@@ -1198,7 +1280,7 @@ class Q {
       case "safeFrame":
       case "mraidExposureChange": {
         const t = e > 1 ? e / 100 : e;
-        this.updateState(X.clamp(0, 1, t) >= (this.threshold || 0));
+        this.updateState(_.clamp(0, 1, t) >= (this.threshold || 0));
         break;
       }
       case "mraidIsViewable":
@@ -1209,10 +1291,9 @@ class Q {
     }
   }
 }
-const U = L.enter("Celtra");
-class Z {
+class te {
   constructor(e, t, i) {
-    this.context = e, this.options = t, this.scriptName = i, this.started = !1, this.log = U.enter(this.scriptName), this.creative = e.creative, this.unit = e.unit, this.screen = e.screen, this.mbkCtx = e.ctx, typeof window < "u" && this.mbkCtx && (window.mbkCtx = this.mbkCtx), this.exposureTracking = new q(this.context, this.log), this.stateHandler = this.createStateHandler(), this.viewableObserver = new Q(
+    this.context = e, this.options = t, this.scriptName = i, this.started = !1, this.log = b.enter(this.scriptName), this.creative = e.creative, this.unit = e.unit, this.screen = e.screen, this.mbkCtx = e.ctx, typeof window < "u" && this.mbkCtx && (window.mbkCtx = this.mbkCtx), this.exposureTracking = new Y(this.context), this.stateHandler = this.createStateHandler(), this.viewableObserver = new ee(
       {
         onFailure: () => this.onViewableFailure(),
         onLegacyEvent: (s) => this.exposureTracking.emitLegacy(s),
@@ -1274,7 +1355,7 @@ class Z {
     }, 0));
   }
   createStateHandler() {
-    return new W(
+    return new J(
       {
         countingMode: this.options.countingMode
       },
@@ -1284,35 +1365,36 @@ class Z {
       () => this.onTrackingComplete()
     );
   }
+  /** All thresholds fired. Viewability stays observed: the open stretch is still closed and sent. */
   onTrackingComplete() {
-    this.viewableObserver.stop(), this.stateHandler.stop();
+    this.log.debug("All thresholds fired, still reporting viewable segments");
   }
   onViewableFailure() {
-    this.log.warn("Viewability detection failed. Falling back to assumed viewability."), this.failData = new B(this.log);
+    this.log.warn("Viewability detection failed. Falling back to assumed viewability."), this.failData = new G(this.log);
   }
   readFailure() {
     return this.failData ? this.failData.data : null;
   }
 }
-class S extends x {
+class I extends S {
 }
-class Y {
+class ie {
   constructor(e) {
     this.options = e, this.creative = this.resolveCreative(e.creative), this.screen = this.resolveScreen(e.screen), this.unit = this.resolveUnit(e.unit), this.ctx = this.resolveCtx(e.ctx);
   }
   get impressionId() {
-    return this.options.impressionId ?? this.runtimeParam(f.impressionIdParam) ?? this.creative.sessionId;
+    return this.options.impressionId ?? this.runtimeParam(g.impressionIdParam) ?? this.creative.sessionId;
   }
   get endpoint() {
-    return this.options.endpoint ?? this.trackingSetting("endpoint") ?? this.runtimeParam(f.endpointParam);
+    return this.options.mbkTracking?.endpoint ?? this.trackingSetting("endpoint") ?? this.runtimeParam(g.endpointParam);
   }
   get errorEndpoint() {
-    return this.options.errorEndpoint ?? this.trackingSetting("errorEndpoint") ?? this.runtimeParam(f.errorEndpointParam);
+    return this.options.mbkTracking?.errorEndpoint ?? this.trackingSetting("errorEndpoint") ?? this.runtimeParam(g.errorEndpointParam);
   }
   resolveCreative(e) {
     const t = e ?? this.readGlobal("creative");
     if (!t)
-      throw new S('Celtra context: "creative" not found');
+      throw new I('Celtra context: "creative" not found');
     return t;
   }
   resolveScreen(e) {
@@ -1326,23 +1408,20 @@ class Y {
     const t = this.readGlobal("screen");
     if (this.isCeltraScreen(t))
       return t;
-    throw new S('Celtra context: "screen" not found');
+    throw new I('Celtra context: "screen" not found');
   }
   resolveUnit(e) {
     const t = e ?? this.creative.getUnit?.() ?? this.screen.getUnit?.() ?? this.readGlobal("unit");
     if (!t)
-      throw new S('Celtra context: "unit" not found');
+      throw new I('Celtra context: "unit" not found');
     return t;
   }
   resolveCtx(e) {
     const t = e ?? this.readGlobal("ctx") ?? this.readGlobal("mbkCtx");
-    if (t)
-      return t;
-    if (typeof ActionContext == "function")
-      return new ActionContext(this.screen, {
-        certainlyNotCausedByUserBehavior: !1,
-        consideredUserInitiatedByBrowser: !1
-      });
+    return t || !this.screen || typeof ActionContext > "u" ? t : new ActionContext(this.screen, {
+      certainlyNotCausedByUserBehavior: !1,
+      consideredUserInitiatedByBrowser: !1
+    });
   }
   runtimeParam(e) {
     const t = this.creative.runtimeParams?.[e];
@@ -1365,30 +1444,37 @@ class Y {
     return globalThis[e];
   }
 }
-const g = class g {
+const p = class p {
   init(e) {
-    const t = U.enter(this.name), i = new Y(e), s = this.registryKey(i), n = g.registry.get(s);
-    if (n)
-      return t.debug("already initialized"), n;
-    const h = p.deepMerge(this.defaultConfig, e), d = this.create(i, h);
-    return g.registry.set(s, d), d.start(), d;
+    const t = b.enter(this.name);
+    try {
+      const i = new ie(e);
+      b.configure({ errorEndpoint: i.errorEndpoint, impressionId: i.impressionId });
+      const s = this.registryKey(i), n = p.registry.get(s);
+      if (n)
+        return t.debug("already initialized"), n;
+      const o = v.deepMerge(this.defaultConfig, e), d = this.create(i, o);
+      return p.registry.set(s, d), d.start(), d;
+    } catch (i) {
+      t.error(i);
+    }
   }
   /** Override to choose the singleton key (default: one instance per unit). */
   registryKey(e) {
     return e.unit ?? e.screen;
   }
 };
-g.registry = /* @__PURE__ */ new WeakMap();
-let k = g;
-class J extends k {
+p.registry = /* @__PURE__ */ new WeakMap();
+let A = p;
+class se extends A {
   constructor() {
-    super(...arguments), this.name = "CPX", this.defaultConfig = j;
+    super(...arguments), this.name = "CPX", this.defaultConfig = D;
   }
   create(e, t) {
-    return new Z(e, t, this.name);
+    return new te(e, t, this.name);
   }
 }
-const _ = (r) => new J().init(r);
+const ne = (r) => new se().init(r);
 export {
-  _ as setup
+  ne as setup
 };
