@@ -16,9 +16,9 @@ const K = {
   directionTolerance: 50,
   viewTimeSeconds: [5, 10, 15, 20]
 };
-class E extends Error {
+class k extends Error {
   constructor(t, e = void 0) {
-    super(t), this.name = new.target.name, this.cause = typeof e == "string" ? new E(e, void 0) : e;
+    super(t), this.name = new.target.name, this.cause = typeof e == "string" ? new k(e, void 0) : e;
   }
   toString() {
     return super.toString() + (this.cause ? `
@@ -26,7 +26,7 @@ class E extends Error {
 ` + this.cause.toString() : "");
   }
 }
-class v {
+class w {
   constructor(t) {
     this.name = t;
   }
@@ -47,13 +47,13 @@ class v {
     console.error(this.prefix, ...t);
   }
   enter(t) {
-    return this.add(new v(t));
+    return this.add(new w(t));
   }
   add(t) {
     return t.parent = this, t;
   }
 }
-const U = new v("MOBKOI");
+const B = new w("MOBKOI");
 class N {
   constructor(t, e) {
     this.currentWindow = t, this.log = e;
@@ -77,12 +77,12 @@ class N {
     }
   }
 }
-const W = new N(globalThis, U.enter("HttpUtil")), f = class f extends v {
+const W = new N(globalThis, B.enter("HttpUtil")), p = class p extends w {
   constructor(t, e) {
     super(t), this.options = e;
   }
   get endpoint() {
-    return this.options.errorEndpoint ?? f.defaultEndpoint;
+    return this.options.errorEndpoint ?? p.defaultEndpoint;
   }
   /** Completes where errors are reported. Undefined values keep the current ones. */
   configure(t) {
@@ -92,7 +92,7 @@ const W = new N(globalThis, U.enter("HttpUtil")), f = class f extends v {
     super.error(...t), this.report(t);
   }
   enter(t) {
-    return this.add(new f(t, this.options));
+    return this.add(new p(t, this.options));
   }
   report(t) {
     try {
@@ -112,12 +112,12 @@ const W = new N(globalThis, U.enter("HttpUtil")), f = class f extends v {
     }
   }
 };
-f.defaultEndpoint = "https://client-err.mobkoi.com";
-let S = f;
-const V = new S("Celtra", { errorEndpoint: void 0, impressionId: void 0 });
-U.add(V);
-const x = V;
-class y extends E {
+p.defaultEndpoint = "https://client-err.mobkoi.com";
+let S = p;
+const U = new S("Celtra", { errorEndpoint: void 0, impressionId: void 0 });
+B.add(U);
+const x = U;
+class f extends k {
 }
 const l = class l {
   constructor(t) {
@@ -142,8 +142,8 @@ const l = class l {
   /** Completes the configuration in place. Later values win, undefined ones leave the current one. */
   update(t) {
     const e = Object.keys(t).reduce((s, i) => {
-      const r = t[i];
-      return r !== void 0 && (s[i] = r), s;
+      const n = t[i];
+      return n !== void 0 && (s[i] = n), s;
     }, {});
     this.options = { ...this.options, ...e };
   }
@@ -155,7 +155,7 @@ const l = class l {
 l.endpointParam = "externalSignalTrackerURI", l.impressionIdParam = "externalSessionId", l.errorEndpointParam = "externalClientErrorURI", l.defaults = {
   endpoint: "https://events.mobkoi.com/engagement",
   pixelFallback: !0,
-  log: () => new v("mbk")
+  log: () => new w("mbk")
 };
 let g = l;
 class G {
@@ -174,7 +174,7 @@ class G {
   resolveCreative(t) {
     const e = t ?? this.readGlobal("creative");
     if (!e)
-      throw new y('Celtra context: "creative" not found');
+      throw new f('Celtra context: "creative" not found');
     return e;
   }
   resolveScreen(t) {
@@ -188,12 +188,12 @@ class G {
     const e = this.readGlobal("screen");
     if (this.isCeltraScreen(e))
       return e;
-    throw new y('Celtra context: "screen" not found');
+    throw new f('Celtra context: "screen" not found');
   }
   resolveUnit(t) {
     const e = t ?? this.creative.getUnit?.() ?? this.screen.getUnit?.() ?? this.readGlobal("unit");
     if (!e)
-      throw new y('Celtra context: "unit" not found');
+      throw new f('Celtra context: "unit" not found');
     return e;
   }
   resolveCtx(t) {
@@ -228,11 +228,11 @@ const d = class d {
   static deepMerge(t, e) {
     const s = { ...t };
     for (const i of Object.keys(e)) {
-      const r = e[i], o = t[i];
-      r !== void 0 && (d.isPlainObject(o) && d.isPlainObject(r) ? s[i] = d.deepMerge(
+      const n = e[i], o = t[i];
+      n !== void 0 && (d.isPlainObject(o) && d.isPlainObject(n) ? s[i] = d.deepMerge(
         o,
-        r
-      ) : s[i] = r);
+        n
+      ) : s[i] = n);
     }
     return s;
   }
@@ -282,17 +282,17 @@ const d = class d {
 };
 d.missing = /* @__PURE__ */ Symbol("missing");
 let T = d;
-const p = class p {
+const m = class m {
   init(t) {
     const e = x.enter(this.name);
     try {
       const s = new G(t);
       x.configure({ errorEndpoint: s.errorEndpoint, impressionId: s.impressionId });
-      const i = this.registryKey(s), r = p.registry.get(i);
-      if (r)
-        return e.debug("already initialized"), r;
+      const i = this.registryKey(s), n = m.registry.get(i);
+      if (n)
+        return e.debug("already initialized"), n;
       const o = T.deepMerge(this.defaultConfig, t), u = this.create(s, o);
-      return p.registry.set(i, u), u.start(), u;
+      return m.registry.set(i, u), u.start(), u;
     } catch (s) {
       e.error(s);
     }
@@ -302,10 +302,39 @@ const p = class p {
     return t.unit ?? t.screen;
   }
 };
-p.registry = /* @__PURE__ */ new WeakMap();
-let I = p;
-const D = (n) => {
-  const t = n.style.transform || getComputedStyle(n).transform || "", e = t.match(/translate3d\(\s*(-?\d+(?:\.\d+)?)px,\s*(-?\d+(?:\.\d+)?)px/i);
+m.registry = /* @__PURE__ */ new WeakMap();
+let I = m;
+class q extends f {
+  constructor(t) {
+    super(`"${t}" DOM node not found`), this.viewName = t;
+  }
+}
+class H extends f {
+  constructor(t) {
+    super(`"${t}" not found`), this.viewName = t;
+  }
+}
+class X {
+  constructor(t) {
+    this.screen = t;
+  }
+  /** @throws ViewNotFoundError when the creative has no view of that name. */
+  view(t) {
+    const e = this.screen.find(t);
+    if (!e)
+      throw new H(t);
+    return e;
+  }
+  /** @throws ViewNotFoundError when there is no such view, ViewNodeNotFoundError when it has no DOM node. */
+  node(t) {
+    const e = this.view(t).node;
+    if (!e)
+      throw new q(t);
+    return e;
+  }
+}
+const D = (r) => {
+  const t = r.style.transform || getComputedStyle(r).transform || "", e = t.match(/translate3d\(\s*(-?\d+(?:\.\d+)?)px,\s*(-?\d+(?:\.\d+)?)px/i);
   if (e)
     return { x: parseFloat(e[1] ?? "0"), y: parseFloat(e[2] ?? "0") };
   const s = t.match(/translate\(\s*(-?\d+(?:\.\d+)?)px,\s*(-?\d+(?:\.\d+)?)px/i);
@@ -313,36 +342,36 @@ const D = (n) => {
     return { x: parseFloat(s[1] ?? "0"), y: parseFloat(s[2] ?? "0") };
   const i = t.match(/matrix\(([^)]+)\)/i);
   if (i) {
-    const r = (i[1] ?? "").split(",").map((o) => parseFloat(o.trim()));
-    return { x: r[4] ?? 0, y: r[5] ?? 0 };
+    const n = (i[1] ?? "").split(",").map((o) => parseFloat(o.trim()));
+    return { x: n[4] ?? 0, y: n[5] ?? 0 };
   }
   return { x: 0, y: 0 };
 }, M = {
   name: "horizontal",
   defaultTouchAction: "pan-y",
   // let vertical page-scroll pass through natively
-  getPrimary: (n) => n,
-  getCross: (n, t) => t,
-  getTranslate: (n) => D(n).x,
-  setTranslate: (n, t) => {
-    n.style.transform = `translate3d(${t}px, 0, 0)`;
+  getPrimary: (r) => r,
+  getCross: (r, t) => t,
+  getTranslate: (r) => D(r).x,
+  setTranslate: (r, t) => {
+    r.style.transform = `translate3d(${t}px, 0, 0)`;
   },
-  measureViewport: (n) => n.offsetWidth || n.parentElement?.offsetWidth || 320,
-  measureContent: (n) => n.getBoundingClientRect().width
-}, H = {
+  measureViewport: (r) => r.offsetWidth || r.parentElement?.offsetWidth || 320,
+  measureContent: (r) => r.getBoundingClientRect().width
+}, Y = {
   name: "vertical",
   defaultTouchAction: "pan-x",
   // let horizontal scroll pass through natively
-  getPrimary: (n, t) => t,
-  getCross: (n) => n,
-  getTranslate: (n) => D(n).y,
-  setTranslate: (n, t) => {
-    n.style.transform = `translate3d(0, ${t}px, 0)`;
+  getPrimary: (r, t) => t,
+  getCross: (r) => r,
+  getTranslate: (r) => D(r).y,
+  setTranslate: (r, t) => {
+    r.style.transform = `translate3d(0, ${t}px, 0)`;
   },
-  measureViewport: (n) => n.offsetHeight || n.parentElement?.offsetHeight || 320,
-  measureContent: (n) => n.getBoundingClientRect().height
+  measureViewport: (r) => r.offsetHeight || r.parentElement?.offsetHeight || 320,
+  measureContent: (r) => r.getBoundingClientRect().height
 };
-class X {
+class Q {
   constructor() {
     this.listeners = {};
   }
@@ -360,8 +389,8 @@ class X {
     this.listeners = {};
   }
 }
-const Y = (n) => Math.pow(n - 1, 3) + 1, w = (n, t, e) => Math.min(Math.max(n, t), e);
-class b extends X {
+const Z = (r) => Math.pow(r - 1, 3) + 1, y = (r, t, e) => Math.min(Math.max(r, t), e);
+class b extends Q {
   constructor(t, e, s = {}) {
     super(), this.active = !1, this.startPrimary = 0, this.startCross = 0, this.startOffset = 0, this.currentOffset = 0, this.lockedTo = null, this.axisLockFired = !1, this.minScroll = 0, this.maxScroll = 0, this.viewportSize = 0, this.samples = [], this.rafId = 0, this.activePointerId = null, this.container = t, this.content = e, this.axis = s.axis ?? M, this.dragSensitivity = s.dragSensitivity ?? 1, this.easingDuration = s.easingDuration ?? 600, this.axisLockThreshold = s.axisLockThreshold ?? 10, this.getBoundsOverride = s.getBounds, this.getViewportSize = s.getViewportSize, this.container.style.touchAction = s.touchAction ?? this.axis.defaultTouchAction, this.content.style.willChange = "transform", this.onPointerDown = this.onPointerDown.bind(this), this.onPointerMove = this.onPointerMove.bind(this), this.onPointerUp = this.onPointerUp.bind(this), this.recalculateBounds(), this.enable();
   }
@@ -371,7 +400,7 @@ class b extends X {
   }
   /** Convenience factory: `SwipeDetector.vertical(container, content, options)`. */
   static vertical(t, e, s = {}) {
-    return new b(t, e, { ...s, axis: H });
+    return new b(t, e, { ...s, axis: Y });
   }
   /** (Re)attaches the pointerdown listener. Called automatically by the constructor. */
   enable() {
@@ -399,8 +428,8 @@ class b extends X {
   scrollToIndex(t, e) {
     if (e <= 0)
       return;
-    const s = w(t, 0, e - 1), i = Math.max(e - 1, 1), r = this.minScroll * (s / i);
-    this.animateTo(r);
+    const s = y(t, 0, e - 1), i = Math.max(e - 1, 1), n = this.minScroll * (s / i);
+    this.animateTo(n);
   }
   /** Current progress snapshot, useful for reading state without waiting for an event. */
   get progress() {
@@ -413,7 +442,7 @@ class b extends X {
       max: e,
       viewport: this.viewportSize,
       rawOffset: this.currentOffset,
-      percent: e > 0 ? w(t / e, 0, 1) : 0
+      percent: e > 0 ? y(t / e, 0, 1) : 0
     };
   }
   onPointerDown(t) {
@@ -426,8 +455,8 @@ class b extends X {
     if (this.lockedTo || (Math.abs(s) > Math.abs(e) && Math.abs(s) > this.axisLockThreshold ? this.lockedTo = "cross" : Math.abs(e) > this.axisLockThreshold && (this.lockedTo = "primary"), this.lockedTo && !this.axisLockFired && (this.axisLockFired = !0, this.emit("axislock", { axis: this.lockedTo }))), this.lockedTo !== "primary")
       return;
     t.cancelable && t.preventDefault();
-    const i = this.startOffset + e * this.dragSensitivity, r = w(i, this.minScroll, this.maxScroll);
-    this.currentOffset = r, this.axis.setTranslate(this.content, r), this.pushSample(performance.now(), r), this.emit("dragmove", this.buildProgress());
+    const i = this.startOffset + e * this.dragSensitivity, n = y(i, this.minScroll, this.maxScroll);
+    this.currentOffset = n, this.axis.setTranslate(this.content, n), this.pushSample(performance.now(), n), this.emit("dragmove", this.buildProgress());
   }
   onPointerUp(t) {
     if (!this.active || t.pointerId !== this.activePointerId || (this.active = !1, this.detachMoveListeners(), this.lockedTo === "cross"))
@@ -448,11 +477,11 @@ class b extends X {
     return s <= 0 ? 0 : (e.offset - t.offset) / s;
   }
   animateTo(t) {
-    const e = w(t, this.minScroll, this.maxScroll), s = this.currentOffset, i = e - s, r = performance.now();
+    const e = y(t, this.minScroll, this.maxScroll), s = this.currentOffset, i = e - s, n = performance.now();
     this.stopAnimation();
     const o = (u) => {
-      const z = u - r, L = Math.min(z / this.easingDuration, 1), q = Y(L);
-      this.currentOffset = s + i * q, this.axis.setTranslate(this.content, this.currentOffset), this.emit("settle", this.buildProgress()), L < 1 ? this.rafId = requestAnimationFrame(o) : (this.rafId = 0, this.emit("settled", this.buildProgress()));
+      const j = u - n, L = Math.min(j / this.easingDuration, 1), z = Z(L);
+      this.currentOffset = s + i * z, this.axis.setTranslate(this.content, this.currentOffset), this.emit("settle", this.buildProgress()), L < 1 ? this.rafId = requestAnimationFrame(o) : (this.rafId = 0, this.emit("settled", this.buildProgress()));
     };
     this.rafId = requestAnimationFrame(o);
   }
@@ -460,28 +489,28 @@ class b extends X {
     this.rafId && cancelAnimationFrame(this.rafId), this.rafId = 0;
   }
 }
-class Q {
+class J {
   static lerp(t, e, s) {
     return t + (e - t) * s;
   }
-  static map(t, e, s, i, r) {
-    return s + (i - s) * ((r - t) / (e - t));
+  static map(t, e, s, i, n) {
+    return s + (i - s) * ((n - t) / (e - t));
   }
   static clamp(t, e, s) {
     return Math.min(Math.max(s, t), e);
   }
 }
-class j {
+class V {
   constructor(t) {
     this.scope = t.scope, this.userInitiated = t.userInitiated;
   }
 }
-class P extends j {
+class P extends V {
   constructor(t, e) {
     super(t), this.actionContext = e, this.fireLegacyEvent = t.fireLegacyEvent;
   }
 }
-class O {
+class A {
   constructor(t) {
     this.name = "celtra", this.log = t.enter("MbkCeltraChannel");
   }
@@ -496,14 +525,14 @@ class O {
     const s = typeof Creative < "u" ? Creative : void 0;
     if (typeof s?.trackCustomEventAction != "function")
       return this.log.debug("Creative API unavailable, no Celtra event for", t.legacyEvent), !1;
-    const i = O.actionContextOf(e);
+    const i = A.actionContextOf(e);
     if (!i)
       return this.log.warn("No ActionContext on the cause of", t.legacyEvent), !1;
-    const r = t.legacyEvent;
-    return s.trackCustomEventAction(i, { name: r }, () => this.log.debug("Celtra event accepted:", r)), !0;
+    const n = t.legacyEvent;
+    return s.trackCustomEventAction(i, { name: n }, () => this.log.debug("Celtra event accepted:", n)), !0;
   }
 }
-class Z {
+class _ {
   constructor(t, e, s) {
     this.key = t, this.initiator = s, this.log = e.enter(`MbkCeltraContexts(${t})`);
   }
@@ -607,14 +636,14 @@ class a {
    * the existing `externalVideoTrackerURI`, so an endpoint already shaped that way keeps working.
    */
   static url(t, e, s, i) {
-    const r = t.includes("{{event}}") ? t.replace("{{event}}", encodeURIComponent(e.legacyEvent ?? e.verb)) : t, o = r.includes("?") ? "&" : "?";
-    return `${r}${o}${a.toQueryString(a.of(e, s, i))}`;
+    const n = t.includes("{{event}}") ? t.replace("{{event}}", encodeURIComponent(e.legacyEvent ?? e.verb)) : t, o = n.includes("?") ? "&" : "?";
+    return `${n}${o}${a.toQueryString(a.of(e, s, i))}`;
   }
   static set(t, e, s) {
     s != null && s !== "" && (t[e] = s);
   }
 }
-class J {
+class tt {
   constructor(t, e) {
     this.config = t, this.name = "beacon", this.log = e.enter("MbkBeaconChannel");
   }
@@ -625,17 +654,17 @@ class J {
     const i = globalThis.navigator?.sendBeacon;
     if (typeof i != "function")
       return this.log.debug("sendBeacon unavailable"), !1;
-    const r = a.url(s, t, e, this.config.impressionId), o = i.call(globalThis.navigator, r);
-    return this.log.debug(o ? "queued" : "refused", r), o;
+    const n = a.url(s, t, e, this.config.impressionId), o = i.call(globalThis.navigator, n);
+    return this.log.debug(o ? "queued" : "refused", n), o;
   }
 }
-const A = class A {
+const O = class O {
 };
-A.mapping = [
+O.mapping = [
   { kind: { verb: "click", role: "cta" }, legacyEvent: () => "clickSite" },
   { kind: { verb: "click", role: "unit" }, legacyEvent: () => "clickSite" }
 ];
-let $ = A;
+let $ = O;
 class F {
   constructor(t, e, s) {
     this.key = e, this.resolvers = /* @__PURE__ */ new Map(), this.log = t.enter(`MbkLegacyEvents(${e})`), this.declare(s);
@@ -662,19 +691,19 @@ class F {
     const e = this.resolvers.get(h.of(t));
     if (e)
       try {
-        const { legacyEvent: s, ...i } = t, r = e(i);
-        if (typeof r != "string" || !r) {
-          this.log.warn(`Resolver for ${h.of(t)} produced no name`, r);
+        const { legacyEvent: s, ...i } = t, n = e(i);
+        if (typeof n != "string" || !n) {
+          this.log.warn(`Resolver for ${h.of(t)} produced no name`, n);
           return;
         }
-        return r;
+        return n;
       } catch (s) {
         this.log.warn(`Resolver for ${h.of(t)} failed, no Celtra event emitted`, s);
         return;
       }
   }
 }
-class _ {
+class et {
   constructor(t, e) {
     this.config = t, this.name = "pixel", this.pending = /* @__PURE__ */ new Set(), this.log = e.enter("MbkPixelChannel");
   }
@@ -684,13 +713,13 @@ class _ {
       return !1;
     if (typeof Image != "function")
       return this.log.debug("Image unavailable"), !1;
-    const i = a.url(s, t, e, this.config.impressionId), r = new Image();
-    this.pending.add(r);
-    const o = () => this.pending.delete(r);
-    return r.onload = o, r.onerror = o, r.src = i, this.log.debug("sent", i), !0;
+    const i = a.url(s, t, e, this.config.impressionId), n = new Image();
+    this.pending.add(n);
+    const o = () => this.pending.delete(n);
+    return n.onload = o, n.onerror = o, n.src = i, this.log.debug("sent", i), !0;
   }
 }
-class tt {
+class st {
   constructor(t, e) {
     this.config = t, this.log = e.enter("MbkTrackErrorReporter");
   }
@@ -699,22 +728,22 @@ class tt {
     const i = this.config.errorEndpoint;
     if (i)
       try {
-        const r = [
+        const n = [
           `error=${encodeURIComponent(`mbkTrack:${t}`)}`,
           `reason=${encodeURIComponent(String(s?.message ?? s))}`,
           `k=${encodeURIComponent(e.verb)}`
         ], o = this.config.impressionId;
-        o && r.push(`iid=${encodeURIComponent(o)}`);
-        const u = `${i}${i.includes("?") ? "&" : "?"}${r.join("&")}`;
+        o && n.push(`iid=${encodeURIComponent(o)}`);
+        const u = `${i}${i.includes("?") ? "&" : "?"}${n.join("&")}`;
         globalThis.navigator?.sendBeacon?.(u);
-      } catch (r) {
-        this.log.debug("Could not report the channel failure", r);
+      } catch (n) {
+        this.log.debug("Could not report the channel failure", n);
       }
   }
 }
-class R extends E {
+class R extends k {
 }
-class et {
+class it {
   constructor(t, e, s) {
     this.impression = t, this.document = e, this.flushables = /* @__PURE__ */ new Set(), this.flushed = /* @__PURE__ */ new Set(), this.hidden = !1, this.started = !1, this.onVisibilityChange = () => {
       this.document.visibilityState === "hidden" ? this.hide("visibilitychange") : this.show("visibilitychange");
@@ -783,7 +812,7 @@ class et {
 }
 const c = class c {
   constructor(t) {
-    this.tracks = /* @__PURE__ */ new Map(), this.emitted = /* @__PURE__ */ new Set(), this.states = /* @__PURE__ */ new Map(), this.config = new g(t), this.log = this.config.log.enter("MbkImpression"), this.startedAt = c.now(), this.beacon = new J(this.config, this.log), this.pixel = new _(this.config, this.log), this.reporter = new tt(this.config, this.log), this.coreLegacyEvents = new F(this.log, "core", $.mapping), this.visibility = new et(this, globalThis.document, this.log);
+    this.tracks = /* @__PURE__ */ new Map(), this.emitted = /* @__PURE__ */ new Set(), this.states = /* @__PURE__ */ new Map(), this.config = new g(t), this.log = this.config.log.enter("MbkImpression"), this.startedAt = c.now(), this.beacon = new tt(this.config, this.log), this.pixel = new et(this.config, this.log), this.reporter = new st(this.config, this.log), this.coreLegacyEvents = new F(this.log, "core", $.mapping), this.visibility = new it(this, globalThis.document, this.log);
   }
   /** The one impression of this creative, created on first use. */
   static shared(t) {
@@ -844,8 +873,8 @@ const c = class c {
         );
       return i;
     }
-    const r = e();
-    return this.tracks.set(t, r), r;
+    const n = e();
+    return this.tracks.set(t, n), n;
   }
   /**
    * Marks the start of the impression, which every timestamp is relative to.
@@ -906,7 +935,7 @@ const c = class c {
 };
 c.storageKey = "mbkImpression", c.windowStorageKey = "__mbkTrackStorage";
 let C = c;
-class k {
+class E {
   constructor(t, e) {
     this.impression = t, this.key = e, this.log = t.log.enter(`${this.constructor.name}(${e})`), this.legacyEvents = new F(this.log, e, []);
   }
@@ -918,7 +947,7 @@ class k {
    */
   static shared(t, e) {
     const s = C.shared(e);
-    return s.track(t.trackingKey, () => new k(s, t.trackingKey), k).declare(t.legacyEventsMapping);
+    return s.track(t.trackingKey, () => new E(s, t.trackingKey), E).declare(t.legacyEventsMapping);
   }
   /** Adds this script's Celtra event names. A later declaration wins for the same kind. */
   declare(t) {
@@ -941,7 +970,7 @@ class k {
   }
   /** A context of the kind this specialisation builds: what caused the signals, and where. */
   context(t) {
-    return new j(t);
+    return new V(t);
   }
   /** An occurrence: at most one per distinct value, for the whole impression. */
   once(t, e) {
@@ -992,7 +1021,7 @@ class k {
     return e || this.log.debug(`No resolver for ${h.of(t)}, raw signal only`), e;
   }
 }
-class m extends k {
+class v extends E {
   /**
    * @throws when the same script is already tracked as a plain {@link MbkTrack}. See
    *   {@link MbkImpression.track}.
@@ -1000,13 +1029,13 @@ class m extends k {
   static shared(t, e) {
     const s = C.shared({ log: x.enter("mbk"), ...e }), i = s.track(
       t.trackingKey,
-      () => new m(s, t.trackingKey, e.initiator),
-      m
+      () => new v(s, t.trackingKey, e.initiator),
+      v
     );
     return i.contexts.useInitiator(e.initiator), i.declare(t.legacyEventsMapping);
   }
   constructor(t, e, s) {
-    super(t, e), this.contexts = new Z(e, this.log, s), this.celtra = new O(this.log);
+    super(t, e), this.contexts = new _(e, this.log, s), this.celtra = new A(this.log);
   }
   /**
    * A Celtra context, carrying the `ActionContext` this cause's legacy events are fired with: the
@@ -1022,8 +1051,8 @@ class m extends k {
     this.impression.send(this.celtra, t, e), super.emitChannels(t, e);
   }
 }
-typeof window < "u" && (window.MbkCeltraTrack = m);
-class st {
+typeof window < "u" && (window.MbkCeltraTrack = v);
+class nt {
   /**
    * @param thresholdsMs Viewed durations to report, ascending.
    * @param now Impression-relative milliseconds.
@@ -1033,8 +1062,8 @@ class st {
    * @param onThreshold Called once per section and threshold, with the nominal threshold in ms.
    * @param onVisit Called when a visit to a section ends, with that visit's duration in ms.
    */
-  constructor(t, e, s, i, r) {
-    this.thresholdsMs = t, this.now = e, this.onEnter = s, this.onThreshold = i, this.onVisit = r, this.viewedMs = /* @__PURE__ */ new Map(), this.reached = /* @__PURE__ */ new Map(), this.section = 1, this.since = null, this.visitSince = null, this.timerId = null;
+  constructor(t, e, s, i, n) {
+    this.thresholdsMs = t, this.now = e, this.onEnter = s, this.onThreshold = i, this.onVisit = n, this.viewedMs = /* @__PURE__ */ new Map(), this.reached = /* @__PURE__ */ new Map(), this.section = 1, this.since = null, this.visitSince = null, this.timerId = null;
   }
   /** Starts counting the current section. */
   start() {
@@ -1091,7 +1120,7 @@ class st {
     this.timerId !== null && (clearTimeout(this.timerId), this.timerId = null);
   }
 }
-class it {
+class rt {
   constructor(t, e) {
     this.options = t, this.context = e, this.trackingKey = "aio", this.progressPanel = { verb: "progress", role: "panel" }, this.progressUnit = { verb: "progress", role: "unit" }, this.viewPanel = { verb: "view", role: "panel" }, this.unitLegacy = { verb: "legacy", role: "unit" }, this.legacyEventsMapping = [
       { kind: this.progressPanel, legacyEvent: (s) => `user_scrolled_to_item${s.index}` },
@@ -1099,7 +1128,7 @@ class it {
         kind: this.progressUnit,
         legacyEvent: (s) => s.percent !== void 0 ? s.percent === 0 ? "user_scrolled_to_left_edge" : "user_scrolled_to_right_edge" : (s.from ?? 0) < (s.to ?? 0) ? "user_scrolled_left" : "user_scrolled_right"
       }
-    ], this.celtraCrossings = /* @__PURE__ */ new Set(), this.engagementFired = !1, this.reachedRightEdge = !1, this.track = m.shared(this, {
+    ], this.celtraCrossings = /* @__PURE__ */ new Set(), this.engagementFired = !1, this.reachedRightEdge = !1, this.track = v.shared(this, {
       impressionId: this.context.impressionId,
       endpoint: this.context.endpoint,
       errorEndpoint: this.context.errorEndpoint
@@ -1108,7 +1137,7 @@ class it {
       userInitiated: !1,
       actionContext: this.context.ctx,
       fireLegacyEvent: !0
-    }), this.viewTime = new st(
+    }), this.viewTime = new nt(
       this.options.viewTimeSeconds.map((s) => s * 1e3),
       () => this.track.impression.elapsedMs(),
       (s) => this.track.repeated({ ...this.viewPanel, index: s }, this.passive),
@@ -1140,10 +1169,10 @@ class it {
       !1
     );
   }
-  trackScrollEvents({ offset: t, max: e, viewport: s }, i, r) {
-    t <= this.options.edgeTolerance && this.crossing("edge:0", { ...this.progressUnit, percent: 0, ...i }, r), t >= e - this.options.edgeTolerance && (this.reachedRightEdge = !0, this.crossing("edge:100", { ...this.progressUnit, percent: 100, ...i }, r)), t > this.options.directionTolerance && this.crossing("direction:0>100", { ...this.progressUnit, from: 0, to: 100, ...i }, r), t < e - this.options.directionTolerance && this.reachedRightEdge && this.crossing("direction:100>0", { ...this.progressUnit, from: 100, to: 0, ...i }, r);
-    const o = Q.clamp(1, this.options.sections, Math.round(t / s) + 1);
-    this.crossing(`section:${o}`, { ...this.progressPanel, index: o, ...i }, r), this.viewTime.moveTo(o);
+  trackScrollEvents({ offset: t, max: e, viewport: s }, i, n) {
+    t <= this.options.edgeTolerance && this.crossing("edge:0", { ...this.progressUnit, percent: 0, ...i }, n), t >= e - this.options.edgeTolerance && (this.reachedRightEdge = !0, this.crossing("edge:100", { ...this.progressUnit, percent: 100, ...i }, n)), t > this.options.directionTolerance && this.crossing("direction:0>100", { ...this.progressUnit, from: 0, to: 100, ...i }, n), t < e - this.options.directionTolerance && this.reachedRightEdge && this.crossing("direction:100>0", { ...this.progressUnit, from: 100, to: 0, ...i }, n);
+    const o = J.clamp(1, this.options.sections, Math.round(t / s) + 1);
+    this.crossing(`section:${o}`, { ...this.progressPanel, index: o, ...i }, n), this.viewTime.moveTo(o);
   }
   /**
    * One crossing, reported by its movement: the beacon once per mode, the Celtra event once whatever the mode.
@@ -1167,11 +1196,9 @@ class it {
     this.track.once({ ...this.unitLegacy, legacyEvent: t }, this.cause(!0, !0));
   }
 }
-class B extends y {
-}
-class rt {
+class ot {
   constructor(t, e, s) {
-    this.context = t, this.options = e, this.scriptName = s, this.started = !1, this.trackingCtx = null, this.instructionsDismissed = !1, this.log = x.enter(this.scriptName);
+    this.context = t, this.options = e, this.scriptName = s, this.started = !1, this.trackingCtx = null, this.instructionsDismissed = !1, this.log = x.enter(this.scriptName), this.views = new X(this.context.screen);
   }
   start() {
     if (this.started)
@@ -1185,34 +1212,21 @@ class rt {
     t.once("appeared", () => this.init());
   }
   init() {
-    this.log.debug("initializing");
-    const t = this.requireView(this.options.container), e = this.requireView(this.options.content);
-    this.scene = this.requireView(this.options.scene);
-    const s = this.requireNode(t, this.options.container), i = this.requireNode(e, this.options.content), r = this.screen.node;
+    this.log.debug("initializing"), this.scene = this.views.view(this.options.scene);
+    const t = this.views.node(this.options.container), e = this.views.node(this.options.content), s = this.screen.node;
     this.trackingCtx = this.context.ctx ?? new ActionContext(this.screen, {
       certainlyNotCausedByUserBehavior: !1,
       consideredUserInitiatedByBrowser: !1
-    }), this.tracking = new it(this.options, this.context), this.detector = b.horizontal(s, i, {
+    }), this.tracking = new rt(this.options, this.context), this.detector = b.horizontal(t, e, {
       dragSensitivity: this.options.dragSensitivity,
       easingDuration: this.options.easingDuration,
-      getViewportSize: () => r?.offsetWidth || s.parentElement?.offsetWidth || i.offsetWidth
+      getViewportSize: () => s?.offsetWidth || t.parentElement?.offsetWidth || e.offsetWidth
     }), this.detector.on("dragstart", () => {
       this.instructionsDismissed = !1, this.tracking.onDragStart();
-    }), this.detector.on("dragmove", (o) => this.handleProgress(o, "drag")), this.detector.on("settle", (o) => this.handleProgress(o, "animate"));
+    }), this.detector.on("dragmove", (i) => this.handleProgress(i, "drag")), this.detector.on("settle", (i) => this.handleProgress(i, "animate"));
   }
   get screen() {
     return this.context.screen;
-  }
-  requireView(t) {
-    const e = this.screen.find(t);
-    if (!e)
-      throw new B(`"${t}" not found`);
-    return e;
-  }
-  requireNode(t, e) {
-    if (!t.node)
-      throw new B(`"${e}" DOM node not found`);
-    return t.node;
   }
   destroy() {
     this.detector?.destroy(), this.tracking?.destroy();
@@ -1227,22 +1241,22 @@ class rt {
     if (this.instructionsDismissed || t < this.options.instructionThreshold)
       return;
     this.instructionsDismissed = !0;
-    const e = this.requireView(this.options.instructionScene);
+    const e = this.views.view(this.options.instructionScene);
     e.stopSceneAction?.(this.trackingCtx, {}, () => {
     }), e.resetSceneAction?.(this.trackingCtx, {}, () => {
-    }), this.requireView(this.options.instructionGroup).hideAction(this.trackingCtx, {}, () => {
+    }), this.views.view(this.options.instructionGroup).hideAction(this.trackingCtx, {}, () => {
     });
   }
 }
-class nt extends I {
+class at extends I {
   constructor() {
     super(...arguments), this.name = "AIO", this.defaultConfig = K;
   }
   create(t, e) {
-    return new rt(t, e, this.name);
+    return new ot(t, e, this.name);
   }
 }
-const ot = (n) => new nt().init(n);
+const ct = (r) => new at().init(r);
 export {
-  ot as setup
+  ct as setup
 };
