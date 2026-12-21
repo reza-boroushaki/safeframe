@@ -976,15 +976,15 @@ const C = class C {
     this.pressedButtons.add(t), this.send({ ...this.selectControl, name: t, legacyEvent: C.pressEvents[t] }, !0, !1);
   }
   /**
-   * The visit start: every time, and the first time of each panel with its `viewPanelN` as join key. Celtra is never
-   * fired: the creative's own Execute JS already reports `viewPanelN`, and firing it here would send it twice.
+   * The visit start: every time, and the first time of each panel it names `viewPanelN` and fires it too. The
+   * builder's Execute JS that sent it is removed when a creative is migrated to this script, so nothing else does.
    */
   enter(t) {
     if (this.celtraPanels.has(t)) {
       this.send({ ...this.viewPanel, index: t }, !1, !1);
       return;
     }
-    this.celtraPanels.add(t), this.send({ ...this.viewPanel, index: t, legacyEvent: `viewPanel${t}` }, !1, !1);
+    this.celtraPanels.add(t), this.send({ ...this.viewPanel, index: t, legacyEvent: `viewPanel${t}` }, !1, !0);
   }
   /** A user initiated cause is never reused: it is built for each signal, inside its handler. */
   send(t, e, s) {
