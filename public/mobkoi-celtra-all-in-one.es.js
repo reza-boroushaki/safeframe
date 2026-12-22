@@ -544,7 +544,7 @@ class R {
     this.scope = t.scope, this.userInitiated = t.userInitiated;
   }
 }
-class O extends R {
+class V extends R {
   constructor(t, e) {
     super(t), this.actionContext = e, this.fireLegacyEvent = t.fireLegacyEvent;
   }
@@ -554,12 +554,12 @@ class M {
     this.name = "celtra", this.log = t.enter("MbkCeltraChannel");
   }
   static actionContextOf(t) {
-    return t instanceof O ? t.actionContext : void 0;
+    return t instanceof V ? t.actionContext : void 0;
   }
   emit(t, e) {
     if (!t.legacyEvent)
       return !1;
-    if (e instanceof O && !e.fireLegacyEvent)
+    if (e instanceof V && !e.fireLegacyEvent)
       return this.log.debug("Celtra reports", t.legacyEvent, "itself, not fired"), !1;
     const i = typeof Creative < "u" ? Creative : void 0;
     if (typeof i?.trackCustomEventAction != "function")
@@ -832,7 +832,9 @@ class st {
   start(t) {
     this.log.debug("Watching the viewability");
     const e = this.unit === null ? {} : { unit: this.unit };
-    this.detector = new it(e, t, this.log), this.detector.init().start(), this.detector.read().state === !1 && t(!1);
+    this.detector = new it(e, t, this.log), this.detector.init().start();
+    const { state: i } = this.detector.read();
+    i !== !0 && t(i === null);
   }
 }
 class c {
@@ -932,7 +934,7 @@ U.mapping = [
   { kind: { verb: "click", role: "cta" }, legacyEvent: () => "clickSite" },
   { kind: { verb: "click", role: "unit" }, legacyEvent: () => "clickSite" }
 ];
-let V = U;
+let O = U;
 class z {
   constructor(t, e, i) {
     this.key = e, this.resolvers = /* @__PURE__ */ new Map(), this.log = t.enter(`MbkLegacyEvents(${e})`), this.declare(i);
@@ -1093,7 +1095,7 @@ class at {
 }
 const h = class h {
   constructor(t) {
-    this.viewability = null, this.tracks = /* @__PURE__ */ new Map(), this.emitted = /* @__PURE__ */ new Set(), this.states = /* @__PURE__ */ new Map(), this.config = new f(t), this.log = this.config.log.enter("MbkImpression"), this.startedAt = h.now(), this.beacon = new nt(this.config, this.log), this.pixel = new rt(this.config, this.log), this.reporter = new ot(this.config, this.log), this.coreLegacyEvents = new z(this.log, "core", V.mapping), this.visibility = new at(this, globalThis.document, this.log);
+    this.viewability = null, this.tracks = /* @__PURE__ */ new Map(), this.emitted = /* @__PURE__ */ new Set(), this.states = /* @__PURE__ */ new Map(), this.config = new f(t), this.log = this.config.log.enter("MbkImpression"), this.startedAt = h.now(), this.beacon = new nt(this.config, this.log), this.pixel = new rt(this.config, this.log), this.reporter = new ot(this.config, this.log), this.coreLegacyEvents = new z(this.log, "core", O.mapping), this.visibility = new at(this, globalThis.document, this.log);
   }
   /** The one impression of this creative, created on first use. */
   static shared(t) {
@@ -1139,7 +1141,7 @@ const h = class h {
    * it: every script can ask without knowing whether another already did.
    */
   watchViewability(t) {
-    this.viewability === null && (this.viewability = t(), this.viewability.watch((e) => this.visibility.setViewable(e)));
+    this.viewability === null && (this.viewability = t(), this.visibility.setViewable(!1), this.viewability.watch((e) => this.visibility.setViewable(e)));
   }
   /** Stops listening to the page lifecycle and the viewability, so a dropped impression leaves nothing behind. */
   release() {
@@ -1332,9 +1334,9 @@ class w extends I {
    * Celtra creative learns from the viewability of its unit.
    */
   register(t) {
-    super.register(t), this.impression.watchViewability(
+    this.impression.watchViewability(
       () => new st(this.unit ?? globalThis.unit ?? null, this.log)
-    );
+    ), super.register(t);
   }
   /** Keeps the unit a script passed, for the viewability source built at the first registration. */
   useUnit(t) {
@@ -1347,7 +1349,7 @@ class w extends I {
    */
   context(t) {
     const e = t.actionContext ?? this.contexts.forCause(t.userInitiated);
-    return new O(t, e);
+    return new V(t, e);
   }
   /** The legacy event first, unchanged, then the raw channels. */
   emitChannels(t, e) {
@@ -1366,11 +1368,11 @@ class ht {
    * @param onVisit Called when a visit to a section ends, with that visit's duration in ms.
    */
   constructor(t, e, i, s, n) {
-    this.thresholdsMs = t, this.now = e, this.onEnter = i, this.onThreshold = s, this.onVisit = n, this.viewedMs = /* @__PURE__ */ new Map(), this.reached = /* @__PURE__ */ new Map(), this.section = 1, this.since = null, this.visitSince = null, this.timerId = null;
+    this.thresholdsMs = t, this.now = e, this.onEnter = i, this.onThreshold = s, this.onVisit = n, this.viewedMs = /* @__PURE__ */ new Map(), this.reached = /* @__PURE__ */ new Map(), this.section = 1, this.since = null, this.visitSince = null, this.timerId = null, this.started = !1, this.suspended = !1;
   }
-  /** Starts counting the current section. */
+  /** Starts counting the current section, or waits for the creative to be observed. */
   start() {
-    this.open();
+    this.started = !0, this.open();
   }
   /** The section now in view. Counting continues on it, from what it had already accumulated. */
   moveTo(t) {
@@ -1380,16 +1382,16 @@ class ht {
     this.close(), this.section = t, e && this.open();
   }
   flush(t) {
-    this.close();
+    this.suspended = !0, this.close();
   }
   resume(t) {
-    this.open();
+    this.suspended = !1, this.open();
   }
   stop() {
-    this.close();
+    this.started = !1, this.close();
   }
   open() {
-    this.visitSince === null && (this.since = this.now(), this.visitSince = this.since, this.schedule(), this.onEnter(this.section));
+    !this.started || this.suspended || this.visitSince !== null || (this.since = this.now(), this.visitSince = this.since, this.schedule(), this.onEnter(this.section));
   }
   /** Ends the visit: what was counted is kept, and its duration is reported. */
   close() {
