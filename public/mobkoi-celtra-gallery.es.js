@@ -664,7 +664,9 @@ class X {
   start(t) {
     this.log.debug("Watching the viewability");
     const e = this.unit === null ? {} : { unit: this.unit };
-    this.detector = new J(e, t, this.log), this.detector.init().start(), this.detector.read().state === !1 && t(!1);
+    this.detector = new J(e, t, this.log), this.detector.init().start();
+    const { state: i } = this.detector.read();
+    i !== !0 && t(i === null);
   }
 }
 class c {
@@ -971,7 +973,7 @@ const h = class h {
    * it: every script can ask without knowing whether another already did.
    */
   watchViewability(t) {
-    this.viewability === null && (this.viewability = t(), this.viewability.watch((e) => this.visibility.setViewable(e)));
+    this.viewability === null && (this.viewability = t(), this.visibility.setViewable(!1), this.viewability.watch((e) => this.visibility.setViewable(e)));
   }
   /** Stops listening to the page lifecycle and the viewability, so a dropped impression leaves nothing behind. */
   release() {
@@ -1164,9 +1166,9 @@ class m extends C {
    * Celtra creative learns from the viewability of its unit.
    */
   register(t) {
-    super.register(t), this.impression.watchViewability(
+    this.impression.watchViewability(
       () => new X(this.unit ?? globalThis.unit ?? null, this.log)
-    );
+    ), super.register(t);
   }
   /** Keeps the unit a script passed, for the viewability source built at the first registration. */
   useUnit(t) {
@@ -1198,11 +1200,11 @@ class it {
    * @param onVisit Called when a visit to a section ends, with that visit's duration in ms.
    */
   constructor(t, e, i, s, r) {
-    this.thresholdsMs = t, this.now = e, this.onEnter = i, this.onThreshold = s, this.onVisit = r, this.viewedMs = /* @__PURE__ */ new Map(), this.reached = /* @__PURE__ */ new Map(), this.section = 1, this.since = null, this.visitSince = null, this.timerId = null;
+    this.thresholdsMs = t, this.now = e, this.onEnter = i, this.onThreshold = s, this.onVisit = r, this.viewedMs = /* @__PURE__ */ new Map(), this.reached = /* @__PURE__ */ new Map(), this.section = 1, this.since = null, this.visitSince = null, this.timerId = null, this.started = !1, this.suspended = !1;
   }
-  /** Starts counting the current section. */
+  /** Starts counting the current section, or waits for the creative to be observed. */
   start() {
-    this.open();
+    this.started = !0, this.open();
   }
   /** The section now in view. Counting continues on it, from what it had already accumulated. */
   moveTo(t) {
@@ -1212,16 +1214,16 @@ class it {
     this.close(), this.section = t, e && this.open();
   }
   flush(t) {
-    this.close();
+    this.suspended = !0, this.close();
   }
   resume(t) {
-    this.open();
+    this.suspended = !1, this.open();
   }
   stop() {
-    this.close();
+    this.started = !1, this.close();
   }
   open() {
-    this.visitSince === null && (this.since = this.now(), this.visitSince = this.since, this.schedule(), this.onEnter(this.section));
+    !this.started || this.suspended || this.visitSince !== null || (this.since = this.now(), this.visitSince = this.since, this.schedule(), this.onEnter(this.section));
   }
   /** Ends the visit: what was counted is kept, and its duration is reported. */
   close() {
