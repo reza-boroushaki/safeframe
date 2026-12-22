@@ -871,7 +871,9 @@ class at {
   start(t) {
     this.log.debug("Watching the viewability");
     const e = this.unit === null ? {} : { unit: this.unit };
-    this.detector = new rt(e, t, this.log), this.detector.init().start(), this.detector.read().state === !1 && t(!1);
+    this.detector = new rt(e, t, this.log), this.detector.init().start();
+    const { state: i } = this.detector.read();
+    i !== !0 && t(i === null);
   }
 }
 class l {
@@ -1217,7 +1219,7 @@ const c = class c {
    * it: every script can ask without knowing whether another already did.
    */
   watchViewability(t) {
-    this.viewability === null && (this.viewability = t(), this.viewability.watch((e) => this.visibility.setViewable(e)));
+    this.viewability === null && (this.viewability = t(), this.visibility.setViewable(!1), this.viewability.watch((e) => this.visibility.setViewable(e)));
   }
   /** Stops listening to the page lifecycle and the viewability, so a dropped impression leaves nothing behind. */
   release() {
@@ -1410,9 +1412,9 @@ class C extends O {
    * Celtra creative learns from the viewability of its unit.
    */
   register(t) {
-    super.register(t), this.impression.watchViewability(
+    this.impression.watchViewability(
       () => new at(this.unit ?? globalThis.unit ?? null, this.log)
-    );
+    ), super.register(t);
   }
   /** Keeps the unit a script passed, for the viewability source built at the first registration. */
   useUnit(t) {
