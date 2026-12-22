@@ -385,7 +385,7 @@ const j = (r) => {
     return { x: n[4] ?? 0, y: n[5] ?? 0 };
   }
   return { x: 0, y: 0 };
-}, U = {
+}, L = {
   name: "horizontal",
   defaultTouchAction: "pan-y",
   // let vertical page-scroll pass through natively
@@ -431,11 +431,11 @@ class _ {
 const tt = (r) => Math.pow(r - 1, 3) + 1, x = (r, t, e) => Math.min(Math.max(r, t), e);
 class C extends _ {
   constructor(t, e, i = {}) {
-    super(), this.active = !1, this.startPrimary = 0, this.startCross = 0, this.startOffset = 0, this.currentOffset = 0, this.lockedTo = null, this.axisLockFired = !1, this.minScroll = 0, this.maxScroll = 0, this.viewportSize = 0, this.samples = [], this.rafId = 0, this.activePointerId = null, this.container = t, this.content = e, this.axis = i.axis ?? U, this.dragSensitivity = i.dragSensitivity ?? 1, this.easingDuration = i.easingDuration ?? 600, this.axisLockThreshold = i.axisLockThreshold ?? 10, this.getBoundsOverride = i.getBounds, this.getViewportSize = i.getViewportSize, this.container.style.touchAction = i.touchAction ?? this.axis.defaultTouchAction, this.content.style.willChange = "transform", this.onPointerDown = this.onPointerDown.bind(this), this.onPointerMove = this.onPointerMove.bind(this), this.onPointerUp = this.onPointerUp.bind(this), this.recalculateBounds(), this.enable();
+    super(), this.active = !1, this.startPrimary = 0, this.startCross = 0, this.startOffset = 0, this.currentOffset = 0, this.lockedTo = null, this.axisLockFired = !1, this.minScroll = 0, this.maxScroll = 0, this.viewportSize = 0, this.samples = [], this.rafId = 0, this.activePointerId = null, this.container = t, this.content = e, this.axis = i.axis ?? L, this.dragSensitivity = i.dragSensitivity ?? 1, this.easingDuration = i.easingDuration ?? 600, this.axisLockThreshold = i.axisLockThreshold ?? 10, this.getBoundsOverride = i.getBounds, this.getViewportSize = i.getViewportSize, this.container.style.touchAction = i.touchAction ?? this.axis.defaultTouchAction, this.content.style.willChange = "transform", this.onPointerDown = this.onPointerDown.bind(this), this.onPointerMove = this.onPointerMove.bind(this), this.onPointerUp = this.onPointerUp.bind(this), this.recalculateBounds(), this.enable();
   }
   /** Convenience factory: `SwipeDetector.horizontal(container, content, options)`. */
   static horizontal(t, e, i = {}) {
-    return new C(t, e, { ...i, axis: U });
+    return new C(t, e, { ...i, axis: L });
   }
   /** Convenience factory: `SwipeDetector.vertical(container, content, options)`. */
   static vertical(t, e, i = {}) {
@@ -628,22 +628,28 @@ class it {
     return this.config.unit ?? globalThis.unit;
   }
   setupWebInView(t) {
-    return t?.inView?.active ? (this.mode = "webInView", this.start = () => {
-      this.active || t.inView.on("areaInViewRatioChanged", this.calcState.bind(this)), this.calcState(t.inView.areaInViewRatio), this.active = !0;
+    if (!t?.inView?.active)
+      return !1;
+    this.mode = "webInView";
+    const e = this.calcState.bind(this);
+    return this.start = () => {
+      this.active || t.inView.on("areaInViewRatioChanged", e), this.calcState(t.inView.areaInViewRatio), this.active = !0;
     }, this.stop = () => {
-      t.inView.off("areaInViewRatioChanged", this.calcState.bind(this)), this.active = !1;
-    }, !0) : !1;
+      t.inView.off("areaInViewRatioChanged", e), this.active = !1;
+    }, !0;
   }
   setupMraid(t) {
     if (!t || typeof t != "object" || typeof t.getVersion != "function")
       return !1;
     const e = Number.parseInt(t.getVersion(), 10);
-    return this.mode = e >= 3 ? "mraidExposureChange" : "mraidIsViewable", this.start = () => {
-      !this.active && (this.mode === "mraidExposureChange" || this.mode === "mraidIsViewable") && (this.mode === "mraidExposureChange" ? t.addEventListener("exposureChange", this.calcState.bind(this)) : t.addEventListener("viewableChange", this.calcState.bind(this))), this.active || (this.intervalCount = 0, this.interval = setInterval(() => {
+    this.mode = e >= 3 ? "mraidExposureChange" : "mraidIsViewable";
+    const i = this.calcState.bind(this);
+    return this.start = () => {
+      !this.active && (this.mode === "mraidExposureChange" || this.mode === "mraidIsViewable") && (this.mode === "mraidExposureChange" ? t.addEventListener("exposureChange", i) : t.addEventListener("viewableChange", i)), this.active || (this.intervalCount = 0, this.interval = setInterval(() => {
         this.calcState(t.isViewable()), ++this.intervalCount >= 60 && clearInterval(this.interval);
       }, 500)), this.calcState(t.isViewable()), this.active = !0;
     }, this.stop = () => {
-      this.mode === "mraidExposureChange" ? t.removeEventListener("exposureChange", this.calcState.bind(this)) : t.removeEventListener("viewableChange", this.calcState.bind(this)), this.interval && clearInterval(this.interval), this.active = !1;
+      this.mode === "mraidExposureChange" ? t.removeEventListener("exposureChange", i) : t.removeEventListener("viewableChange", i), this.interval && clearInterval(this.interval), this.active = !1;
     }, !0;
   }
   setupSafeFrame() {
@@ -669,7 +675,7 @@ class it {
     }, !0) : !1;
   }
   setupDetectionFailed() {
-    if (console.log("No valid viewability detector found!"), this.config.onLegacyEvent)
+    if (this.log.warn("No valid viewability detector found, the ad is assumed viewable"), this.config.onLegacyEvent)
       try {
         this.config.onLegacyEvent("cpx-detectionFailed");
       } catch (t) {
@@ -814,7 +820,7 @@ class st {
     this.unit = t, this.detector = null, this.log = e.enter("MbkCeltraViewability");
   }
   watch(t) {
-    if (this.unit === null || this.unit.hasAppearedAtLeastOnce) {
+    if (this.unit === null || this.unit.hasAppearedAtLeastOnce || typeof this.unit.once != "function") {
       this.start(t);
       return;
     }
@@ -920,13 +926,13 @@ class nt {
     return this.log.debug(o ? "queued" : "refused", n), o;
   }
 }
-const L = class L {
+const U = class U {
 };
-L.mapping = [
+U.mapping = [
   { kind: { verb: "click", role: "cta" }, legacyEvent: () => "clickSite" },
   { kind: { verb: "click", role: "unit" }, legacyEvent: () => "clickSite" }
 ];
-let V = L;
+let V = U;
 class z {
   constructor(t, e, i) {
     this.key = e, this.resolvers = /* @__PURE__ */ new Map(), this.log = t.enter(`MbkLegacyEvents(${e})`), this.declare(i);
@@ -1306,6 +1312,9 @@ class I {
   }
 }
 class w extends I {
+  constructor(t, e, i) {
+    super(t, e), this.unit = null, this.contexts = new et(e, this.log, i), this.celtra = new M(this.log);
+  }
   /**
    * @throws when the same script is already tracked as a plain {@link MbkTrack}. See
    *   {@link MbkImpression.track}.
@@ -1316,17 +1325,20 @@ class w extends I {
       () => new w(i, t.trackingKey, e.initiator),
       w
     );
-    return s.contexts.useInitiator(e.initiator), s.declare(t.legacyEventsMapping);
-  }
-  constructor(t, e, i) {
-    super(t, e), this.contexts = new et(e, this.log, i), this.celtra = new M(this.log);
+    return s.contexts.useInitiator(e.initiator), s.useUnit(e.unit), s.declare(t.legacyEventsMapping);
   }
   /**
    * Flushes that segment when the page stops being observed **and** when the ad is scrolled away, which a
    * Celtra creative learns from the viewability of its unit.
    */
   register(t) {
-    super.register(t), this.impression.watchViewability(() => new st(globalThis.unit ?? null, this.log));
+    super.register(t), this.impression.watchViewability(
+      () => new st(this.unit ?? globalThis.unit ?? null, this.log)
+    );
+  }
+  /** Keeps the unit a script passed, for the viewability source built at the first registration. */
+  useUnit(t) {
+    t && (this.unit = t);
   }
   /**
    * A Celtra context, carrying the `ActionContext` this cause's legacy events are fired with: the
@@ -1422,7 +1434,8 @@ class ct {
     ], this.celtraCrossings = /* @__PURE__ */ new Set(), this.engagementFired = !1, this.reachedRightEdge = !1, this.track = w.shared(this, {
       impressionId: this.context.impressionId,
       endpoint: this.context.endpoint,
-      errorEndpoint: this.context.errorEndpoint
+      errorEndpoint: this.context.errorEndpoint,
+      unit: this.context.unit
     }), this.passive = this.track.context({
       scope: void 0,
       userInitiated: !1,
