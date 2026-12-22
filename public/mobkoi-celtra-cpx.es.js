@@ -408,22 +408,28 @@ class R {
     return this.config.unit ?? globalThis.unit;
   }
   setupWebInView(e) {
-    return e?.inView?.active ? (this.mode = "webInView", this.start = () => {
-      this.active || e.inView.on("areaInViewRatioChanged", this.calcState.bind(this)), this.calcState(e.inView.areaInViewRatio), this.active = !0;
+    if (!e?.inView?.active)
+      return !1;
+    this.mode = "webInView";
+    const t = this.calcState.bind(this);
+    return this.start = () => {
+      this.active || e.inView.on("areaInViewRatioChanged", t), this.calcState(e.inView.areaInViewRatio), this.active = !0;
     }, this.stop = () => {
-      e.inView.off("areaInViewRatioChanged", this.calcState.bind(this)), this.active = !1;
-    }, !0) : !1;
+      e.inView.off("areaInViewRatioChanged", t), this.active = !1;
+    }, !0;
   }
   setupMraid(e) {
     if (!e || typeof e != "object" || typeof e.getVersion != "function")
       return !1;
     const t = Number.parseInt(e.getVersion(), 10);
-    return this.mode = t >= 3 ? "mraidExposureChange" : "mraidIsViewable", this.start = () => {
-      !this.active && (this.mode === "mraidExposureChange" || this.mode === "mraidIsViewable") && (this.mode === "mraidExposureChange" ? e.addEventListener("exposureChange", this.calcState.bind(this)) : e.addEventListener("viewableChange", this.calcState.bind(this))), this.active || (this.intervalCount = 0, this.interval = setInterval(() => {
+    this.mode = t >= 3 ? "mraidExposureChange" : "mraidIsViewable";
+    const i = this.calcState.bind(this);
+    return this.start = () => {
+      !this.active && (this.mode === "mraidExposureChange" || this.mode === "mraidIsViewable") && (this.mode === "mraidExposureChange" ? e.addEventListener("exposureChange", i) : e.addEventListener("viewableChange", i)), this.active || (this.intervalCount = 0, this.interval = setInterval(() => {
         this.calcState(e.isViewable()), ++this.intervalCount >= 60 && clearInterval(this.interval);
       }, 500)), this.calcState(e.isViewable()), this.active = !0;
     }, this.stop = () => {
-      this.mode === "mraidExposureChange" ? e.removeEventListener("exposureChange", this.calcState.bind(this)) : e.removeEventListener("viewableChange", this.calcState.bind(this)), this.interval && clearInterval(this.interval), this.active = !1;
+      this.mode === "mraidExposureChange" ? e.removeEventListener("exposureChange", i) : e.removeEventListener("viewableChange", i), this.interval && clearInterval(this.interval), this.active = !1;
     }, !0;
   }
   setupSafeFrame() {
@@ -449,7 +455,7 @@ class R {
     }, !0) : !1;
   }
   setupDetectionFailed() {
-    if (console.log("No valid viewability detector found!"), this.config.onLegacyEvent)
+    if (this.log.warn("No valid viewability detector found, the ad is assumed viewable"), this.config.onLegacyEvent)
       try {
         this.config.onLegacyEvent("cpx-detectionFailed");
       } catch (e) {
@@ -594,7 +600,7 @@ class Q {
     this.unit = e, this.detector = null, this.log = t.enter("MbkCeltraViewability");
   }
   watch(e) {
-    if (this.unit === null || this.unit.hasAppearedAtLeastOnce) {
+    if (this.unit === null || this.unit.hasAppearedAtLeastOnce || typeof this.unit.once != "function") {
       this.start(e);
       return;
     }
@@ -1125,6 +1131,9 @@ class x {
   }
 }
 class v extends x {
+  constructor(e, t, i) {
+    super(e, t), this.unit = null, this.contexts = new q(t, this.log, i), this.celtra = new P(this.log);
+  }
   /**
    * @throws when the same script is already tracked as a plain {@link MbkTrack}. See
    *   {@link MbkImpression.track}.
@@ -1135,17 +1144,20 @@ class v extends x {
       () => new v(i, e.trackingKey, t.initiator),
       v
     );
-    return s.contexts.useInitiator(t.initiator), s.declare(e.legacyEventsMapping);
-  }
-  constructor(e, t, i) {
-    super(e, t), this.contexts = new q(t, this.log, i), this.celtra = new P(this.log);
+    return s.contexts.useInitiator(t.initiator), s.useUnit(t.unit), s.declare(e.legacyEventsMapping);
   }
   /**
    * Flushes that segment when the page stops being observed **and** when the ad is scrolled away, which a
    * Celtra creative learns from the viewability of its unit.
    */
   register(e) {
-    super.register(e), this.impression.watchViewability(() => new Q(globalThis.unit ?? null, this.log));
+    super.register(e), this.impression.watchViewability(
+      () => new Q(this.unit ?? globalThis.unit ?? null, this.log)
+    );
+  }
+  /** Keeps the unit a script passed, for the viewability source built at the first registration. */
+  useUnit(e) {
+    e && (this.unit = e);
   }
   /**
    * A Celtra context, carrying the `ActionContext` this cause's legacy events are fired with: the
@@ -1167,7 +1179,8 @@ class ee {
     this.context = e, this.trackingKey = "cpx", this.unitLegacy = { verb: "legacy", role: "unit" }, this.unitView = { verb: "view", role: "unit" }, this.legacyEventsMapping = [], this.track = v.shared(this, {
       impressionId: this.context.impressionId,
       endpoint: this.context.endpoint,
-      errorEndpoint: this.context.errorEndpoint
+      errorEndpoint: this.context.errorEndpoint,
+      unit: this.context.unit
     }), this.exposure = this.buildExposureContext(this.context.ctx);
   }
   /**
